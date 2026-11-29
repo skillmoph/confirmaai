@@ -119,7 +119,7 @@ function createPage() {
 /* ---------- Guest page ---------- */
 async function guestPage(id, demo) {
   let ev;
-  if (demo) ev = { id: 'demo', title: 'Casamento de Ana & Bruno', date: nextYearDate(), time: '17:00', location: 'Espaço Jardim das Flores, Rua das Acácias 120, São Paulo - SP', allowCompanions: true, maxCompanions: 2, message: 'Esperamos você para celebrar esse dia com a gente!', type: 'casamento', contributions: { enabled: true, pixKey: 'ana.bruno@exemplo.com', receiver: 'Ana Souza', requireProof: false, currency: 'BRL', gifts: [{ id: 'a', name: 'Cota lua de mel', value: 100 }, { id: 'b', name: 'Jogo de panelas', value: 250 }] }, confirmedCount: 87 };
+  if (demo) ev = { id: 'demo', title: 'Aniversário de 30 da Júlia', date: nextYearDate(), time: '21:00', location: 'Rooftop Vista 44, Rua Augusta 1200, São Paulo - SP', allowCompanions: true, maxCompanions: 2, message: 'Vem comemorar comigo! Gin e drinks até 23h, depois DJ a noite toda. Chegue cedo e traga sua melhor energia!', type: 'aniversario', contributions: { enabled: true, pixKey: 'julia.30@exemplo.com', receiver: 'Júlia Santos', requireProof: false, currency: 'BRL', gifts: [{ id: 'a', name: 'Cota da viagem de aniversário', value: 100 }, { id: 'b', name: 'Kit bar em casa', value: 150 }] }, confirmedCount: 42 };
   else {
     $app.innerHTML = layout('<div class="hero"><p>Carregando...</p></div>', { nofooter: true });
     try { ev = await api('event', { id, g: new URLSearchParams(location.search).get('g') || '' }); }
