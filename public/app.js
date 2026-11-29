@@ -9,6 +9,8 @@ const TYPES = [
   ['bodas', '💎', 'Bodas'], ['festa-infantil', '🎡', 'Festa Infantil'], ['festa-pet', '🐶', 'Festinha do Pet'], ['festa-junina', '🎪', 'Festa Junina'],
   ['natal', '🎅', 'Natal'], ['igreja', '⛪', 'Eventos de Igreja'], ['empresarial', '🏢', 'Eventos Empresariais'], ['churrasco', '🍖', 'Churrasco'],
 ];
+const ic = (slug, cls) => `<img class="${cls || 'ti'}" src="/img/tipos/${slug}.webp" alt="" loading="lazy">`;
+const im = (p, cls) => `<img class="${cls}" src="/img/${p}.webp" alt="" loading="lazy">`;
 const typeOf = (slug) => TYPES.find((t) => t[0] === slug);
 const MY = 'mev_events';
 const myEvents = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]'); } catch { return []; } };
@@ -51,17 +53,17 @@ function landing(type) {
   document.title = `${title} | MeuEvento`;
   const createHref = '/novo' + (t ? `?tipo=${t[0]}` : '');
   $app.innerHTML = layout(`
-  <div class="hero"><span class="eyebrow">Grátis · Sem cadastro · Sem cartão</span><div class="emoji">${t ? t[1] : '🎉'}</div><h1>${esc(title)} <em>em 1 minuto</em></h1>
+  <div class="hero"><span class="eyebrow">Grátis · Sem cadastro · Sem cartão</span>${t ? ic(t[0], 'hero-ic') : ''}<h1>${esc(title)} <em>em 1 minuto</em></h1>
   <p>Crie o link, mande no WhatsApp e veja quem confirmou presença em tempo real. Simples assim.</p>
-  <div class="row"><a class="btn" href="${createHref}" data-link>Criar meu convite</a><a class="btn ghost" href="/demo" data-link>Ver exemplo de convite</a></div><small>Você gerencia tudo por um link mágico</small></div>
+  <div class="row"><a class="btn" href="${createHref}" data-link>Criar meu convite</a><a class="btn ghost" href="/demo" data-link>Ver exemplo de convite</a></div><small>Você gerencia tudo por um link mágico</small>${t ? '' : im('hero', 'hero-img')}</div>
   <div class="wrap"><section><h2 style="text-align:center">Seu convite pronto em 3 passos</h2><div class="steps">
-   <div class="card step"><b>1</b><h3>Crie o convite</h3><p>Nome, local e data do evento.</p></div>
-   <div class="card step"><b>2</b><h3>Compartilhe no WhatsApp</h3><p>Envie o link onde quiser.</p></div>
-   <div class="card step"><b>3</b><h3>Acompanhe as confirmações</h3><p>Lista de presença simples, sempre atualizada.</p></div></div></section>
-  <section><div class="stats card"><div><strong>100% grátis</strong>para criar e compartilhar</div><div><strong>1 link</strong>para todos os convidados</div><div><strong>0 cadastro</strong>você gerencia por um link mágico</div></div></section>
-  <section><h2 style="text-align:center">Tipos de eventos</h2><div class="chips">${TYPES.map((x) => `<a class="chip" href="/convite/${x[0]}" data-link>${x[1]} ${x[2]}</a>`).join('')}</div></section>
+   <div class="card step"><img class="step-ic" src="/img/passos/criar.webp" alt=""><b>1</b><h3>Crie o convite</h3><p>Nome, local e data do evento.</p></div>
+   <div class="card step"><img class="step-ic" src="/img/passos/whatsapp.webp" alt=""><b>2</b><h3>Compartilhe no WhatsApp</h3><p>Envie o link onde quiser.</p></div>
+   <div class="card step"><img class="step-ic" src="/img/passos/acompanhar.webp" alt=""><b>3</b><h3>Acompanhe as confirmações</h3><p>Lista de presença simples, sempre atualizada.</p></div></div></section>
+  <section><div class="stats card"><div><img class="st-ic" src="/img/passos/gratis.webp" alt=""><strong>100% grátis</strong>para criar e compartilhar</div><div><img class="st-ic" src="/img/passos/link.webp" alt=""><strong>1 link</strong>para todos os convidados</div><div><img class="st-ic" src="/img/passos/semcadastro.webp" alt=""><strong>0 cadastro</strong>você gerencia por um link mágico</div></div></section>
+  <section><h2 style="text-align:center">Tipos de eventos</h2><div class="chips">${TYPES.map((x) => `<a class="chip" href="/convite/${x[0]}" data-link>${ic(x[0], 'chip-ic')}${x[2]}</a>`).join('')}</div></section>
   <section id="recursos"><h2 style="text-align:center">Tudo para organizar seu evento</h2><div class="feat">
-   ${[['Convites nominais', 'Gere um link para cada convidado, já com o nome preenchido.'], ['Envio simples', 'WhatsApp, redes sociais, e-mail ou SMS.'], ['Validação', 'Evita nomes duplicados e confirmações repetidas.'], ['QR Code', 'Imprima no convite físico para confirmar rápido.'], ['Link para Canva', 'Coloque o link direto na arte do seu convite.'], ['Lista de presentes', 'Receba por Pix direto na sua conta, sem comissão.'], ['Comprovantes', 'Convidados anexam o comprovante do Pix.'], ['Lista em PDF', 'Baixe a lista ordenada, com tags, para conferência.'], ['Acompanhantes', 'Defina quantos acompanhantes cada convidado pode levar.'], ['Tags e filtros', 'Mesa 1, Família, Veganos: organize como quiser.'], ['Ações em massa', 'Selecione vários convidados e altere de uma vez.'], ['Prazo de confirmação', 'Feche as respostas na data que você escolher.']].map((f) => `<div class="card"><h3>${f[0]}</h3><p>${f[1]}</p></div>`).join('')}
+   ${[['Convites nominais', 'Gere um link para cada convidado, já com o nome preenchido.'], ['Envio simples', 'WhatsApp, redes sociais, e-mail ou SMS.'], ['Validação', 'Evita nomes duplicados e confirmações repetidas.'], ['QR Code', 'Imprima no convite físico para confirmar rápido.'], ['Link para Canva', 'Coloque o link direto na arte do seu convite.'], ['Lista de presentes', 'Receba por Pix direto na sua conta, sem comissão.'], ['Comprovantes', 'Convidados anexam o comprovante do Pix.'], ['Lista em PDF', 'Baixe a lista ordenada, com tags, para conferência.'], ['Acompanhantes', 'Defina quantos acompanhantes cada convidado pode levar.'], ['Tags e filtros', 'Mesa 1, Família, Veganos: organize como quiser.'], ['Ações em massa', 'Selecione vários convidados e altere de uma vez.'], ['Prazo de confirmação', 'Feche as respostas na data que você escolher.']].map((f, i) => `<div class="card"><img class="feat-ic" src="/img/${['recursos/nominais','recursos/envio','recursos/validacao','recursos/qrcode','recursos/canva','recursos/presentes','recursos/comprovantes','recursos/pdf','recursos/acompanhantes','recursos/tags','recursos/validacao','passos/acompanhar'][i]}.webp" alt="" loading="lazy"><h3>${f[0]}</h3><p>${f[1]}</p></div>`).join('')}
   </div></section>
   <section><h2 style="text-align:center">Dúvidas frequentes</h2>
    <details><summary>Como funciona a plataforma?</summary><p>Você cria um link e compartilha com quem quer convidar. Cada pessoa abre o link, informa o nome e confirma presença. Você acompanha tudo em um painel.</p></details>
@@ -91,7 +93,7 @@ function createPage() {
    <label class="f" id="maxw">Limite de acompanhantes por convidado<select class="in" name="maxCompanions">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <div id="err"></div>
    <button class="btn block" id="go">Continuar</button><p class="ghost-sub" style="text-align:center">Grátis. Sem cadastro.</p>
-  </form></div><div class="preview"><div class="pv-label">Prévia do convite</div><div class="pv-card"><div class="pv-inner"><div class="pv-emoji">${t ? t[1] : '🎉'}</div><h3 id="pv-title">${esc(v.title) || 'Nome do evento'}</h3><div class="pv-when" id="pv-when">Escolha a data</div><div class="pv-where" id="pv-where"></div><span class="pv-btn">Confirmar presença</span></div></div><p class="ghost-sub" style="text-align:center;margin-top:10px">É assim que seus convidados vão ver.</p></div></div>`);
+  </form></div><div class="preview"><div class="pv-label">Prévia do convite</div><div class="pv-card"><div class="pv-inner">${t ? ic(t[0], 'pv-ic') : im('sucesso', 'pv-ic')}<h3 id="pv-title">${esc(v.title) || 'Nome do evento'}</h3><div class="pv-when" id="pv-when">Escolha a data</div><div class="pv-where" id="pv-where"></div><span class="pv-btn">Confirmar presença</span></div></div><p class="ghost-sub" style="text-align:center;margin-top:10px">É assim que seus convidados vão ver.</p></div></div>`);
   const f = document.getElementById('f');
   const sync = () => { document.getElementById('maxw').style.display = f.allowCompanions.checked ? '' : 'none'; };
   f.allowCompanions.onchange = sync; sync();
@@ -121,7 +123,7 @@ async function guestPage(id, demo) {
   else {
     $app.innerHTML = layout('<div class="hero"><p>Carregando...</p></div>', { nofooter: true });
     try { ev = await api('event', { id, g: new URLSearchParams(location.search).get('g') || '' }); }
-    catch (e) { $app.innerHTML = layout(`<div class="hero"><div class="emoji">😕</div><h1>Evento não encontrado</h1><p>Confira o link com quem convidou você.</p><a class="btn" href="/" data-link>Ir para o início</a></div>`); return; }
+    catch (e) { $app.innerHTML = layout(`<div class="hero">${im('nao-encontrado', 'st-img')}<h1>Evento não encontrado</h1><p>Confira o link com quem convidou você.</p><a class="btn" href="/" data-link>Ir para o início</a></div>`); return; }
   }
   document.title = `${ev.title} | MeuEvento`;
   const t = typeOf(ev.type) || ['', '🎉'];
@@ -129,7 +131,7 @@ async function guestPage(id, demo) {
   const c = ev.contributions || {};
   const done = demo ? null : (localStorage.getItem('mev_rsvp_' + ev.id) ? JSON.parse(localStorage.getItem('mev_rsvp_' + ev.id)) : null);
   const answered = (inv && inv.status !== 'pending') ? { status: inv.status, name: inv.name } : done;
-  $app.innerHTML = layout(`<div class="evhead"><div class="emoji">${t[1]}</div><h1>${esc(ev.title)}</h1>${demo ? '<span class="chip">Exemplo de convite</span>' : ''}</div>
+  $app.innerHTML = layout(`<div class="evhead">${im('convidado', 'ev-banner')}${ic(t[0], 'ev-ic')}<h1>${esc(ev.title)}</h1>${demo ? '<span class="chip">Exemplo de convite</span>' : ''}</div>
   <div class="wrap"><div class="info card">
    <div class="it"><b>📅 Quando</b><span>${esc(fmtDate(ev.date, ev.time))}</span></div>
    ${ev.location ? `<div class="it"><b>📍 Onde</b><span>${esc(ev.location)}</span><br><a href="${mapUrl(ev.location)}" target="_blank" rel="noopener">Abrir no mapa</a></div>` : ''}
@@ -198,7 +200,7 @@ async function adminPage(id, token) {
   $app.innerHTML = layout('<div class="hero"><p>Carregando painel...</p></div>', { nofooter: true });
   let data;
   try { data = await api('admin', { id }, undefined, token); }
-  catch (e) { $app.innerHTML = layout(`<div class="hero"><div class="emoji">🔒</div><h1>Link de administração inválido</h1><p>Use o link completo que você recebeu ao criar o evento.</p><a class="btn" href="/meus-eventos" data-link>Meus eventos</a></div>`); return; }
+  catch (e) { $app.innerHTML = layout(`<div class="hero">${im('link-invalido', 'st-img')}<h1>Link de administração inválido</h1><p>Use o link completo que você recebeu ao criar o evento.</p><a class="btn" href="/meus-eventos" data-link>Meus eventos</a></div>`); return; }
   saveMy({ id, token, title: data.event.title, date: data.event.date });
   let ev = data.event, guests = data.guests;
   let tab = 'lista', fStatus = 'all', fTag = '', fText = '', sel = new Set();
@@ -340,7 +342,7 @@ function myPage() {
   document.title = 'Meus eventos | MeuEvento';
   const l = myEvents();
   $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Eventos criados neste aparelho. Para abrir em outro lugar, use o link de administração que você guardou.</p>
-  ${l.length ? l.map((e) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date))}</div></div><a class="btn sm" href="/g/${e.id}/${e.token}" data-link>Abrir painel</a></div>`).join('') : '<div class="card">Nenhum evento ainda. <a href="/novo" data-link>Criar convite</a></div>'}</section></div>`);
+  ${l.length ? l.map((e) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date))}</div></div><a class="btn sm" href="/g/${e.id}/${e.token}" data-link>Abrir painel</a></div>`).join('') : `<div class="card empty">${im('vazio-eventos', 'st-img')}<p>Nenhum evento ainda.</p><a class="btn" href="/novo" data-link>Criar convite</a></div>`}</section></div>`);
 }
 function textPage(title, html) { document.title = title + ' | MeuEvento'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
 

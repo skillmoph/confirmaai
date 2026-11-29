@@ -153,3 +153,18 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 /* confetti */
 .confetti{position:fixed;top:-12px;width:10px;height:16px;z-index:98;pointer-events:none;border-radius:2px;animation:cfall linear forwards}
 @keyframes cfall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+
+/* ---- imagens (identidade 3D clay, gerada no ChatGPT) ---- */
+.hero-img{display:block;width:min(760px,92%);margin:30px auto 0;border-radius:28px;box-shadow:var(--shadow3)}
+.hero-ic{width:132px;height:132px;border-radius:32px;margin:0 auto 14px;display:block;box-shadow:var(--shadow2)}
+.chip-ic{width:28px;height:28px;border-radius:8px;vertical-align:middle;margin-right:8px;object-fit:cover}
+.chip{display:inline-flex;align-items:center}
+.step-ic{width:84px;height:84px;border-radius:20px;display:block;margin-bottom:12px;object-fit:cover}
+.st-ic{width:64px;height:64px;border-radius:16px;display:block;margin:0 auto 8px;object-fit:cover}
+.feat-ic{width:72px;height:72px;border-radius:18px;display:block;margin-bottom:10px;object-fit:cover}
+.pv-ic{width:76px;height:76px;border-radius:20px;object-fit:cover;display:block;margin:0 auto 8px}
+.ev-banner{display:block;width:min(900px,94%);margin:0 auto 18px;border-radius:28px;box-shadow:var(--shadow2)}
+.ev-ic{width:96px;height:96px;border-radius:26px;margin:-58px auto 10px;display:block;position:relative;border:4px solid #fff;box-shadow:var(--shadow2)}
+.st-img{display:block;width:min(360px,80%);margin:0 auto 14px;border-radius:24px}
+.empty{text-align:center}
+.stats .st-ic{margin-bottom:6px}
