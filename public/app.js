@@ -140,7 +140,7 @@ async function guestPage(id, demo) {
   $app.innerHTML = layout(`<div class="invite"><div class="inv-card">
     ${im('convidado', 'inv-banner')}
     <div class="inv-body">
-      ${ic(t[0], 'inv-ic')}
+      ${t[0] ? ic(t[0], 'inv-ic') : '<img class="inv-ic" src="/img/icone-app.png" alt="">'}
       <div class="inv-eyebrow">Você está convidado</div>
       <h1 class="inv-title">${esc(ev.title)}</h1>
       ${demo ? '<span class="chip">Exemplo de convite</span>' : ''}
