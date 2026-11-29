@@ -17,12 +17,25 @@ const myEvents = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]
 const saveMy = (e) => { const l = myEvents().filter((x) => x.id !== e.id); l.unshift(e); localStorage.setItem(MY, JSON.stringify(l.slice(0, 50))); };
 
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
+const SES = 'mev_session';
+const session = () => { try { return JSON.parse(localStorage.getItem(SES) || 'null'); } catch { return null; } };
+const setSession = (s) => { if (s) localStorage.setItem(SES, JSON.stringify(s)); else localStorage.removeItem(SES); };
 async function api(a, params = {}, body, admin) {
   const q = new URLSearchParams({ a, ...params });
-  const r = await fetch('/api?' + q, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(admin ? { 'x-admin': admin } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const headers = { 'Content-Type': 'application/json' };
+  if (admin === 'conta') { const s = session(); if (s) headers['Authorization'] = 'Bearer ' + s.token; }
+  else if (admin) headers['x-admin'] = admin;
+  const r = await fetch('/api?' + q, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Erro'), { status: r.status });
   return j;
+}
+async function logout() {
+  try { await api('logout', {}, {}, 'conta'); } catch {}
+  setSession(null);
+  toast('Você saiu da conta');
+  if (location.pathname === '/entrar' || location.pathname.startsWith('/g/')) { history.pushState(null, '', '/'); }
+  route();
 }
 const fmtDate = (d, t) => {
   if (!d) return '';
@@ -40,8 +53,12 @@ const money = (v, c) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'curre
 async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Copiado!'); }
 
 function layout(inner, opts = {}) {
+  const s = session();
+  const authNav = s
+    ? `<a href="/meus-eventos" data-link>Meus eventos</a><button class="btn ghost sm" id="sair" type="button" title="${esc(s.email)}">Sair</button>`
+    : `<a href="/meus-eventos" data-link>Meus eventos</a><a href="/entrar" data-link>Entrar</a>`;
   return `<header class="nav"><a class="logo" href="/" data-link><img class="logo-ic" src="/img/icone-app.png" alt="">Vem pra Festa</a>
-  <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a><a href="/meus-eventos" data-link>Meus eventos</a><a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
+  <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a>${authNav}<a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
   ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} Vem pra Festa · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
 }
@@ -68,7 +85,7 @@ function landing(type) {
   <section><h2 style="text-align:center">Dúvidas frequentes</h2>
    <details><summary>Como funciona a plataforma?</summary><p>Você cria um link e compartilha com quem quer convidar. Cada pessoa abre o link, informa o nome e confirma presença. Você acompanha tudo em um painel.</p></details>
    <details><summary>Posso usar gratuitamente?</summary><p>Sim. Criar o evento, receber confirmações e baixar a lista é grátis.</p></details>
-   <details><summary>Preciso criar conta?</summary><p>Não. Ao criar o evento você recebe um link de administração. Guarde esse link: ele é a sua chave. Os eventos criados neste aparelho ficam em "Meus eventos".</p></details>
+   <details><summary>Preciso criar conta?</summary><p>Não é obrigatório. Ao criar o evento você recebe um link de administração: guarde esse link, ele é a sua chave. Se quiser, crie uma conta grátis em "Entrar" para ver e gerenciar seus eventos de qualquer aparelho.</p></details>
    <details><summary>Como informo o local aos convidados?</summary><p>Preencha o endereço. Ao confirmar, o convidado vê o botão "Abrir no mapa" (Google Maps).</p></details>
    <details><summary>Posso liberar acompanhantes?</summary><p>Sim, e definir um limite por convidado. Também dá para não liberar.</p></details>
    <details><summary>Como funciona a lista de presentes?</summary><p>Opcional. Você informa a chave Pix e os presentes. O dinheiro vai direto para a sua conta, sem intermediação.</p></details>
@@ -103,8 +120,9 @@ function createPage() {
   const submit = async (data) => {
     const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Criando...';
     try {
-      const r = await api('create', {}, { ...data, type: t ? t[0] : '' });
+      const r = await api('create', {}, { ...data, type: t ? t[0] : '' }, session() ? 'conta' : undefined);
       saveMy({ id: r.id, token: r.adminToken, title: data.title, date: data.date });
+      if (session()) toast('Evento salvo na sua conta');
       history.pushState(null, '', `/g/${r.id}/${r.adminToken}?novo=1`); route();
     } catch (e) { document.getElementById('err').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = 'Continuar'; }
   };
@@ -215,11 +233,12 @@ function shrink(file, max = 1000, qual = 0.7) {
 
 /* ---------- Admin ---------- */
 async function adminPage(id, token) {
+  if (token === 'conta' && !session()) { history.replaceState(null, '', '/entrar'); route(); return; }
   $app.innerHTML = layout('<div class="hero"><p>Carregando painel...</p></div>', { nofooter: true });
   let data;
   try { data = await api('admin', { id }, undefined, token); }
-  catch (e) { $app.innerHTML = layout(`<div class="hero">${im('link-invalido', 'st-img')}<h1>Link de administração inválido</h1><p>Use o link completo que você recebeu ao criar o evento.</p><a class="btn" href="/meus-eventos" data-link>Meus eventos</a></div>`); return; }
-  saveMy({ id, token, title: data.event.title, date: data.event.date });
+  catch (e) { $app.innerHTML = layout(`<div class="hero">${im('link-invalido', 'st-img')}<h1>${token === 'conta' ? 'Entre para abrir o painel' : 'Link de administração inválido'}</h1><p>${token === 'conta' ? 'Este evento pertence a uma conta. Entre com o e-mail e a senha usados na criação.' : 'Use o link completo que você recebeu ao criar o evento.'}</p><a class="btn" href="${token === 'conta' ? '/entrar' : '/meus-eventos'}" data-link>${token === 'conta' ? 'Entrar' : 'Meus eventos'}</a></div>`); return; }
+  if (token !== 'conta') saveMy({ id, token, title: data.event.title, date: data.event.date });
   let ev = data.event, guests = data.guests;
   let tab = 'lista', fStatus = 'all', fTag = '', fText = '', sel = new Set();
   document.title = `Painel: ${ev.title} | Vem pra Festa`;
@@ -381,11 +400,60 @@ function confetti() {
     document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
   }
 }
-function myPage() {
+/* ---------- Login / conta ---------- */
+function loginPage() {
+  document.title = 'Entrar | Vem pra Festa';
+  if (session()) { history.replaceState(null, '', '/meus-eventos'); route(); return; }
+  let mode = 'login';
+  const renderAuth = () => {
+    $app.innerHTML = layout(`<div class="wrap" style="max-width:480px"><div class="formcard" style="margin-top:34px">
+    <div class="tabs" style="margin-bottom:16px"><button class="tab ${mode === 'login' ? 'on' : ''}" data-m="login">Entrar</button><button class="tab ${mode === 'signup' ? 'on' : ''}" data-m="signup">Criar conta</button></div>
+    <h2 style="margin-top:0">${mode === 'login' ? 'Entrar na sua conta' : 'Criar sua conta'}</h2>
+    <p class="ghost-sub">${mode === 'login' ? 'Acesse seus eventos de qualquer aparelho.' : 'Grátis. Guarde seus convites e acesse o painel de qualquer aparelho.'}</p>
+    <form id="af">
+      ${mode === 'signup' ? '<label class="f">Seu nome<input class="in" name="name" required maxlength="80" placeholder="Ex.: Maria Silva" autocomplete="name"></label>' : ''}
+      <label class="f">E-mail<input class="in" type="email" name="email" required maxlength="120" placeholder="voce@email.com" autocomplete="email"></label>
+      <label class="f">Senha<input class="in" type="password" name="password" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
+      <div id="err"></div>
+      <button class="btn block" id="go">${mode === 'login' ? 'Entrar' : 'Criar conta grátis'}</button>
+    </form>
+    <p class="ghost-sub" style="text-align:center;margin-top:12px">Não é obrigatório: dá para criar convites sem conta.</p></div></div>`);
+    document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { mode = b.dataset.m; renderAuth(); });
+    document.getElementById('af').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target; const btn = document.getElementById('go'); btn.disabled = true;
+      try {
+        const r = await api(mode, {}, { name: mode === 'signup' ? f.name.value : undefined, email: f.email.value, password: f.password.value });
+        setSession({ token: r.token, name: r.user.name, email: r.user.email });
+        toast(mode === 'signup' ? 'Conta criada!' : `Bem-vindo(a) de volta, ${r.user.name.split(' ')[0]}!`);
+        history.pushState(null, '', '/meus-eventos'); route();
+      } catch (e2) { document.getElementById('err').innerHTML = `<div class="msg err">${esc(e2.message)}</div>`; btn.disabled = false; }
+    };
+  };
+  renderAuth();
+}
+
+/* ---------- Meus eventos ---------- */
+async function myPage() {
   document.title = 'Meus eventos | Vem pra Festa';
-  const l = myEvents();
-  $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Eventos criados neste aparelho. Para abrir em outro lugar, use o link de administração que você guardou.</p>
-  ${l.length ? l.map((e) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date))}</div></div><a class="btn sm" href="/g/${e.id}/${e.token}" data-link>Abrir painel</a></div>`).join('') : `<div class="card empty">${im('vazio-eventos', 'st-img')}<p>Nenhum evento ainda.</p><a class="btn" href="/novo" data-link>Criar convite</a></div>`}</section></div>`);
+  const s = session();
+  const evCard = (e, href) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date, e.time))}${e.location ? ' · ' + esc(e.location) : ''}</div></div><span class="row" style="gap:6px"><a class="btn ghost sm" href="/e/${e.id}" data-link>Ver convite</a><a class="btn sm" href="${href}" data-link>Abrir painel</a></span></div>`;
+  if (!s) {
+    const l = myEvents();
+    $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Eventos criados neste aparelho. Para abrir em outro lugar, use o link de administração que você guardou, ou <a href="/entrar" data-link>entre na sua conta</a>.</p>
+    ${l.length ? l.map((e) => evCard(e, `/g/${e.id}/${e.token}`)).join('') : `<div class="card empty">${im('vazio-eventos', 'st-img')}<p>Nenhum evento ainda.</p><a class="btn" href="/novo" data-link>Criar convite</a></div>`}
+    <div class="card" style="margin-top:16px;text-align:center"><h3 style="margin-top:0">Tenha seus eventos em qualquer aparelho</h3><p class="ghost-sub">Com uma conta grátis, seus convites ficam salvos e você abre o painel de onde estiver, sem depender do link guardado.</p><a class="btn" href="/entrar" data-link>Entrar ou criar conta</a></div></section></div>`);
+    return;
+  }
+  $app.innerHTML = layout('<div class="hero"><p>Carregando seus eventos...</p></div>', { nofooter: true });
+  let acc = [], accErr = '';
+  try { acc = (await api('myevents', {}, undefined, 'conta')).events || []; }
+  catch (e) { if (e.status === 401) { setSession(null); myPage(); return; } accErr = e.message; }
+  const l = myEvents().filter((x) => !acc.some((e) => e.id === x.id));
+  $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Conectado como <b>${esc(s.email)}</b>. Seus eventos ficam salvos na conta, em qualquer aparelho.</p>
+  ${accErr ? `<div class="msg err">${esc(accErr)}</div>` : ''}
+  ${acc.length ? acc.map((e) => evCard(e, `/g/${e.id}/conta`)).join('') : `<div class="card empty">${im('vazio-eventos', 'st-img')}<p>Nenhum evento na sua conta ainda.</p><a class="btn" href="/novo" data-link>Criar convite</a></div>`}
+  ${l.length ? `<h3 style="margin-top:20px">Criados neste aparelho (sem conta)</h3>` + l.map((e) => evCard(e, `/g/${e.id}/${e.token}`)).join('') : ''}</section></div>`);
 }
 function textPage(title, html) { document.title = title + ' | Vem pra Festa'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
 
@@ -397,6 +465,7 @@ function route() {
   else if (p === '/novo' || p === '/new') createPage();
   else if (p === '/demo') guestPage(null, true);
   else if (p === '/meus-eventos') myPage();
+  else if (p === '/entrar' || p === '/login' || p === '/cadastro') loginPage();
   else if ((m = p.match(/^\/convite\/([\w-]+)$/))) landing(m[1]);
   else if ((m = p.match(/^\/e\/(\w+)$/))) guestPage(m[1]);
   else if ((m = p.match(/^\/g\/(\w+)\/(\w+)$/))) adminPage(m[1], m[2]);
@@ -405,6 +474,7 @@ function route() {
   else landing();
 }
 document.addEventListener('click', (e) => {
+  if (e.target.closest('#sair')) { logout(); return; }
   const a = e.target.closest('a[data-link]');
   if (a && a.origin === location.origin && !e.metaKey && !e.ctrlKey) { e.preventDefault(); history.pushState(null, '', a.pathname + a.search + a.hash); route(); }
   const h = e.target.closest('a[href^="/#"]');

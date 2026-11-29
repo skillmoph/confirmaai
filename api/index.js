@@ -35,6 +35,34 @@ async function writeGuests(id, guests) {
   }
 }
 const writeGuest = (id, g) => writeGuests(id, [g]);
+
+/* ---- optional account system (login) ---- */
+let authReady = false;
+async function ensureAuth() {
+  if (authReady) return;
+  await d1('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, pass_hash TEXT, salt TEXT, created_at INTEGER)');
+  await d1('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT, created_at INTEGER, expires_at INTEGER)');
+  authReady = true;
+}
+const hashPass = (pw, salt) => crypto.scryptSync(String(pw), salt, 64).toString('hex');
+async function newSession(uid) {
+  await ensureAuth();
+  await d1('DELETE FROM sessions WHERE expires_at < ?', [Date.now()]);
+  const tok = crypto.randomBytes(32).toString('base64url');
+  await d1('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)', [tok, uid, Date.now(), Date.now() + 90 * 864e5]);
+  return tok;
+}
+async function sessionUser(req) {
+  const h = req.headers['authorization'] || '';
+  const m = h.match(/^Bearer\s+(.+)$/i);
+  if (!m) return null;
+  await ensureAuth();
+  const r = await d1('SELECT user_id, expires_at FROM sessions WHERE token = ?', [clip(m[1], 100)]);
+  const s = r.results[0];
+  if (!s || s.expires_at < Date.now()) return null;
+  const u = await d1('SELECT id, email, name FROM users WHERE id = ?', [s.user_id]);
+  return u.results[0] || null;
+}
 const listGuests = async (id) => {
   const r = await d1('SELECT data FROM guests WHERE event_id = ? ORDER BY created_at ASC', [id]);
   return r.results.map((x) => JSON.parse(x.data)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -47,7 +75,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
 function publicEvent(ev) {
-  const { adminHash, ...rest } = ev;
+  const { adminHash, userId, ...rest } = ev;
   return rest;
 }
 function cleanEvent(b, base = {}) {
@@ -90,10 +118,12 @@ async function body(req) {
   for await (const c of req) chunks.push(c);
   try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return {}; }
 }
-async function adminEvent(id, token) {
+async function adminEvent(id, token, user) {
   const ev = await readEvent(id);
-  if (!ev || !token || sha(token) !== ev.adminHash) return null;
-  return ev;
+  if (!ev) return null;
+  if (token && sha(token) === ev.adminHash) return ev;
+  if (user && ev.userId && ev.userId === user.id) return ev;
+  return null;
 }
 function deadlinePassed(ev) {
   if (!ev.deadline) return false;
@@ -109,7 +139,52 @@ export default async function handler(req, res) {
     const id = clip(url.searchParams.get('id'), 24);
     const b = req.method === 'POST' ? await body(req) : {};
     const token = req.headers['x-admin'] || '';
+    const user = await sessionUser(req);
     const send = (code, o) => res.status(code).json(o);
+
+    if (a === 'signup' && req.method === 'POST') {
+      await ensureAuth();
+      const name = clip(b.name, 80).trim();
+      const email = clip(b.email, 120).trim().toLowerCase();
+      const pw = String(b.password || '');
+      if (!name) return send(400, { error: 'Informe seu nome' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return send(400, { error: 'Informe um e-mail válido' });
+      if (pw.length < 6) return send(400, { error: 'A senha precisa ter pelo menos 6 caracteres' });
+      const dup = await d1('SELECT id FROM users WHERE email = ?', [email]);
+      if (dup.results[0]) return send(409, { error: 'Já existe uma conta com esse e-mail. Faça login.' });
+      const uid = rid(12);
+      const salt = crypto.randomBytes(16).toString('hex');
+      await d1('INSERT INTO users (id, email, name, pass_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)', [uid, email, name, hashPass(pw, salt), salt, Date.now()]);
+      const tok = await newSession(uid);
+      return send(200, { token: tok, user: { name, email } });
+    }
+    if (a === 'login' && req.method === 'POST') {
+      await ensureAuth();
+      const email = clip(b.email, 120).trim().toLowerCase();
+      const pw = String(b.password || '');
+      const r = await d1('SELECT id, name, email, pass_hash, salt FROM users WHERE email = ?', [email]);
+      const u = r.results[0];
+      const ok = u && crypto.timingSafeEqual(Buffer.from(hashPass(pw, u.salt)), Buffer.from(u.pass_hash));
+      if (!ok) return send(401, { error: 'E-mail ou senha incorretos' });
+      const tok = await newSession(u.id);
+      return send(200, { token: tok, user: { name: u.name, email: u.email } });
+    }
+    if (a === 'logout' && req.method === 'POST') {
+      const h = req.headers['authorization'] || '';
+      const m = h.match(/^Bearer\s+(.+)$/i);
+      if (m) { await ensureAuth(); await d1('DELETE FROM sessions WHERE token = ?', [clip(m[1], 100)]); }
+      return send(200, { ok: true });
+    }
+    if (a === 'me') {
+      if (!user) return send(401, { error: 'Sessão expirada. Faça login de novo.' });
+      return send(200, { user: { name: user.name, email: user.email } });
+    }
+    if (a === 'myevents') {
+      if (!user) return send(401, { error: 'Faça login para ver seus eventos' });
+      const r = await d1(`SELECT data FROM events WHERE json_extract(data, '$.userId') = ? ORDER BY created_at DESC LIMIT 100`, [user.id]);
+      const events = r.results.map((x) => { const e = JSON.parse(x.data); return { id: e.id, title: e.title, date: e.date, time: e.time, location: e.location, createdAt: e.createdAt }; });
+      return send(200, { events });
+    }
 
     if (a === 'create') {
       const ev = cleanEvent(b, { allowCompanions: true, maxCompanions: 3, tags: [], contributions: { enabled: false, gifts: [], currency: 'BRL' } });
@@ -118,6 +193,7 @@ export default async function handler(req, res) {
       const adminToken = rid(24);
       ev.adminHash = sha(adminToken);
       ev.createdAt = Date.now();
+      if (user) ev.userId = user.id;
       await writeEvent(ev);
       return send(200, { id: ev.id, adminToken });
     }
@@ -163,20 +239,20 @@ export default async function handler(req, res) {
       return send(200, { ok: true, guestId: guest.id });
     }
     if (a === 'admin') {
-      const ev = await adminEvent(id, token);
+      const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const guests = await listGuests(id);
       return send(200, { event: publicEvent(ev), guests });
     }
     if (a === 'update' && req.method === 'POST') {
-      const ev = await adminEvent(id, token);
+      const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const n = cleanEvent(b, ev);
       await writeEvent(n);
       return send(200, { event: publicEvent(n) });
     }
     if (a === 'invite' && req.method === 'POST') {
-      const ev = await adminEvent(id, token);
+      const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const names = (Array.isArray(b.names) ? b.names : []).map((x) => clip(x, 80).trim()).filter(Boolean).slice(0, 300);
       const existing = await listGuests(id);
@@ -191,7 +267,7 @@ export default async function handler(req, res) {
       return send(200, { created });
     }
     if (a === 'bulk' && req.method === 'POST') {
-      const ev = await adminEvent(id, token);
+      const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => clip(x, 24));
       const tag = clip(b.tag, 30);
@@ -213,7 +289,7 @@ export default async function handler(req, res) {
       return send(200, { ok: true });
     }
     if (a === 'delete' && req.method === 'POST') {
-      const ev = await adminEvent(id, token);
+      const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       await d1('DELETE FROM guests WHERE event_id = ?', [id]);
       await d1('DELETE FROM events WHERE id = ?', [id]);
