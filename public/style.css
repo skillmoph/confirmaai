@@ -215,7 +215,7 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .pt-sel{flex:none;width:auto;margin:0}
 select.in{appearance:none;-webkit-appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 15px center}
 .pt-sub{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
-.pt-exp{display:flex;gap:8px;flex:none}
+.pt-exp{display:flex;gap:8px;flex-wrap:wrap}
 .bulkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--tonal);border:1px solid #d2e3fc;border-radius:16px;padding:12px 14px;margin:12px 0}
 .bulkbar .bcount{font-weight:500;color:var(--tonal-ink);white-space:nowrap;margin-right:4px}
 .bulkbar .in{margin:0;width:150px;flex:none;background:#fff}

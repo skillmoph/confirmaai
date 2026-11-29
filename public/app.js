@@ -266,13 +266,21 @@ async function adminPage(id, token) {
   const stLabel = { yes: 'Confirmado', no: 'Não vai', pending: 'Aguardando' };
 
   function askDanger(o) {
-    const usePass = !!(session() && ev.hasOwner);
+    const byAccount = !!(session() && ev.hasOwner);
+    const useManage = o.flow === 'event';
+    const mode = byAccount ? 'conta' : (useManage ? (ev.hasManagePass ? 'gestao' : 'criar') : 'texto');
+    const fieldHtml = mode === 'conta'
+      ? `<label class="ghost-sub" for="delpw">Digite a senha da sua conta para confirmar</label><input class="in" id="delpw" type="password" autocomplete="current-password" placeholder="Sua senha">`
+      : mode === 'gestao'
+      ? `<label class="ghost-sub" for="delpw">Digite a senha de gestão do evento para confirmar</label><input class="in" id="delpw" type="password" placeholder="Senha de gestão">`
+      : mode === 'criar'
+      ? `<label class="ghost-sub" for="delpw">Este evento não tem conta. Crie a senha de gestão dele para confirmar:</label><input class="in" id="delpw" type="password" placeholder="Nova senha de gestão (mín. 4)"><input class="in" id="delpw2" type="password" placeholder="Repita a senha" style="margin-top:8px">`
+      : `<label class="ghost-sub" for="delpw">Digite <b>EXCLUIR</b> para confirmar</label><input class="in" id="delpw" placeholder="EXCLUIR" autocomplete="off">`;
     const back = document.createElement('div');
     back.className = 'modal-back';
     back.innerHTML = `<div class="modal"><h3 style="margin:0 0 6px">${esc(o.title)}</h3>
       <p class="ghost-sub" style="margin:0 0 14px">${esc(o.body || 'Isso não pode ser desfeito.')}</p>
-      ${usePass ? `<label class="ghost-sub" for="delpw">Digite a senha da sua conta para confirmar</label><input class="in" id="delpw" type="password" autocomplete="current-password" placeholder="Sua senha">`
-                : `<label class="ghost-sub" for="delpw">Digite <b>EXCLUIR</b> para confirmar</label><input class="in" id="delpw" placeholder="EXCLUIR" autocomplete="off">`}
+      ${fieldHtml}
       <div class="merr" id="delerr" style="display:none"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn sm ghost" id="delcancel">Cancelar</button><button class="btn sm danger" id="delok">${esc(o.okLabel || 'Excluir')}</button></div></div>`;
     document.body.appendChild(back);
@@ -285,7 +293,10 @@ async function adminPage(id, token) {
     const go = async () => {
       ok.disabled = true; ok.textContent = 'Aguarde...';
       try {
-        const body = usePass ? { password: inp.value } : { confirmText: inp.value };
+        let body;
+        if (mode === 'criar') body = { newPassword: inp.value, newPassword2: back.querySelector('#delpw2').value };
+        else if (mode === 'texto') body = { confirmText: inp.value };
+        else body = { password: inp.value };
         await o.onOk(body);
         close();
       } catch (e2) {
@@ -294,10 +305,11 @@ async function adminPage(id, token) {
       }
     };
     ok.onclick = go;
-    inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    back.querySelectorAll('input').forEach((i2) => i2.onkeydown = (e) => { if (e.key === 'Enter') go(); });
   }
   function askDelete(ids) {
     askDanger({
+      flow: 'guest',
       title: `Excluir ${ids.length} convidado(s)?`,
       body: 'Isso não pode ser desfeito.',
       onOk: async (b) => {
@@ -313,7 +325,7 @@ async function adminPage(id, token) {
     const people = shown.filter((g) => g.status === 'yes').reduce((n, g) => n + 1 + (g.companions || []).length, 0);
     tb.innerHTML = `<div class="card panel-tools">
       <div class="pt-row"><input class="in pt-search" id="ft" placeholder="Buscar convidado" value="${esc(fText)}"><select class="in pt-sel" id="fs"><option value="all">Todos</option><option value="yes">Confirmados</option><option value="no">Não vão</option><option value="pending">Aguardando</option></select><select class="in pt-sel" id="ftag"><option value="">Todas as tags</option>${tags.map((t) => `<option ${t === fTag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
-      <div class="pt-sub"><span class="ghost-sub">${shown.length} convidado(s) · ${people} pessoa(s) confirmada(s)</span><span class="pt-exp"><button class="btn sm ghost" id="pdf">Baixar PDF</button><button class="btn sm ghost" id="csv">Baixar CSV</button></span></div>
+      <div class="pt-sub"><span class="ghost-sub">${shown.length} convidado(s) · ${people} pessoa(s) confirmada(s)</span><span class="pt-exp"><button class="btn sm ghost" id="pdf">Baixar PDF</button><button class="btn sm ghost" id="csv">Baixar CSV</button><button class="btn sm danger" id="delev2">Excluir evento</button></span></div>
     </div>
     ${sel.size ? `<div class="bulkbar"><span class="bcount">✓ ${sel.size} selecionado(s)</span><input class="in" id="tagn" placeholder="Tag (ex.: Mesa 1)"><button class="btn sm" id="addtag">Aplicar tag</button><button class="btn sm ghost" id="rmtag">Remover tag</button><button class="btn sm ghost" id="mkyes">Marcar confirmado</button><button class="btn sm danger" id="del">Excluir</button><button class="btn sm ghost" id="clrsel">Limpar</button></div>` : ''}
     <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all"></th><th>Nome</th><th>Status</th><th>Acompanhantes</th><th>Tags</th><th>Comprovante</th><th style="width:76px">Ações</th></tr></thead><tbody>
@@ -336,6 +348,7 @@ async function adminPage(id, token) {
       $b('del').onclick = () => askDelete([...sel]);
       $b('clrsel').onclick = () => { sel = new Set(); tList(); };
     }
+    document.getElementById('delev2').onclick = () => askDanger({ flow: 'event', title: 'Excluir este evento?', body: 'Todas as confirmações serão apagadas junto. Isso não pode ser desfeito.', onOk: async (b) => { await api('delete', { id }, b, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } });
     document.getElementById('pdf').onclick = () => printList(shown);
     document.getElementById('csv').onclick = () => {
       const rows = [['Nome', 'Status', 'Acompanhantes', 'Tags'], ...shown.map((g) => [g.name, stLabel[g.status], (g.companions || []).join('; '), (g.tags || []).join('; ')])];
@@ -432,7 +445,7 @@ async function adminPage(id, token) {
     pickImg('flp', 'profileImg', 640, 0.85, 'Foto de perfil atualizada');
     const rsb = document.getElementById('rsb'); if (rsb) rsb.onclick = async () => { const r = await api('update', { id }, { bannerImg: null }, token); ev = r.event; toast('Banner padrão restaurado'); render(); };
     const rsp = document.getElementById('rsp'); if (rsp) rsp.onclick = async () => { const r = await api('update', { id }, { profileImg: null }, token); ev = r.event; toast('Foto de perfil padrão restaurada'); render(); };
-    document.getElementById('delev').onclick = () => askDanger({ title: 'Excluir este evento?', body: 'Todas as confirmações serão apagadas junto. Isso não pode ser desfeito.', onOk: async (b) => { await api('delete', { id }, b, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } });
+    document.getElementById('delev').onclick = () => askDanger({ flow: 'event', title: 'Excluir este evento?', body: 'Todas as confirmações serão apagadas junto. Isso não pode ser desfeito.', onOk: async (b) => { await api('delete', { id }, b, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } });
   }
   render();
 }

@@ -125,8 +125,8 @@ function inviteHtml({ title, desc, url, ogImg }) {
 }
 
 function publicEvent(ev) {
-  const { adminHash, userId, ...rest } = ev;
-  return { ...rest, hasOwner: !!userId };
+  const { adminHash, userId, managePassHash, managePassSalt, ...rest } = ev;
+  return { ...rest, hasOwner: !!userId, hasManagePass: !!managePassHash };
 }
 function cleanEvent(b, base = {}) {
   const ev = { ...base };
@@ -354,8 +354,13 @@ export default async function handler(req, res) {
         const ur = await d1('SELECT pass_hash, salt FROM users WHERE id = ?', [user.id]);
         const u = ur.results[0];
         if (!u || !pw || hashPass(pw, u.salt) !== u.pass_hash) return send(401, { error: 'Senha incorreta. Nada foi excluído.' });
-      } else if (String(b.confirmText || '').trim().toUpperCase() !== 'EXCLUIR') {
-        return send(400, { error: 'Digite EXCLUIR para confirmar a exclusão.' });
+      } else if (ev.managePassHash) {
+        const pw = String(b.password || '');
+        if (!pw || hashPass(pw, ev.managePassSalt) !== ev.managePassHash) return send(401, { error: 'Senha de gestão incorreta. Nada foi excluído.' });
+      } else {
+        const p1 = String(b.newPassword || ''), p2 = String(b.newPassword2 || '');
+        if (p1.length < 4) return send(400, { error: 'A senha de gestão precisa ter pelo menos 4 caracteres.' });
+        if (p1 !== p2) return send(400, { error: 'As senhas não coincidem.' });
       }
       await d1('DELETE FROM guests WHERE event_id = ?', [id]);
       await d1('DELETE FROM events WHERE id = ?', [id]);
