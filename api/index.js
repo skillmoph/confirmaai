@@ -349,6 +349,14 @@ export default async function handler(req, res) {
     if (a === 'delete' && req.method === 'POST') {
       const ev = await adminEvent(id, token, user);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
+      if (user && ev.userId && user.id === ev.userId) {
+        const pw = String(b.password || '');
+        const ur = await d1('SELECT pass_hash, salt FROM users WHERE id = ?', [user.id]);
+        const u = ur.results[0];
+        if (!u || !pw || hashPass(pw, u.salt) !== u.pass_hash) return send(401, { error: 'Senha incorreta. Nada foi excluído.' });
+      } else if (String(b.confirmText || '').trim().toUpperCase() !== 'EXCLUIR') {
+        return send(400, { error: 'Digite EXCLUIR para confirmar a exclusão.' });
+      }
       await d1('DELETE FROM guests WHERE event_id = ?', [id]);
       await d1('DELETE FROM events WHERE id = ?', [id]);
       return send(200, { ok: true });

@@ -265,16 +265,16 @@ async function adminPage(id, token) {
   const reload = async () => { const d = await api('admin', { id }, undefined, token); ev = d.event; guests = d.guests; };
   const stLabel = { yes: 'Confirmado', no: 'Não vai', pending: 'Aguardando' };
 
-  function askDelete(ids) {
+  function askDanger(o) {
     const usePass = !!(session() && ev.hasOwner);
     const back = document.createElement('div');
     back.className = 'modal-back';
-    back.innerHTML = `<div class="modal"><h3 style="margin:0 0 6px">Excluir ${ids.length} convidado(s)?</h3>
-      <p class="ghost-sub" style="margin:0 0 14px">Isso não pode ser desfeito.</p>
+    back.innerHTML = `<div class="modal"><h3 style="margin:0 0 6px">${esc(o.title)}</h3>
+      <p class="ghost-sub" style="margin:0 0 14px">${esc(o.body || 'Isso não pode ser desfeito.')}</p>
       ${usePass ? `<label class="ghost-sub" for="delpw">Digite a senha da sua conta para confirmar</label><input class="in" id="delpw" type="password" autocomplete="current-password" placeholder="Sua senha">`
                 : `<label class="ghost-sub" for="delpw">Digite <b>EXCLUIR</b> para confirmar</label><input class="in" id="delpw" placeholder="EXCLUIR" autocomplete="off">`}
       <div class="merr" id="delerr" style="display:none"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn sm ghost" id="delcancel">Cancelar</button><button class="btn sm danger" id="delok">Excluir</button></div></div>`;
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn sm ghost" id="delcancel">Cancelar</button><button class="btn sm danger" id="delok">${esc(o.okLabel || 'Excluir')}</button></div></div>`;
     document.body.appendChild(back);
     const close = () => back.remove();
     back.onclick = (e) => { if (e.target === back) close(); };
@@ -283,19 +283,28 @@ async function adminPage(id, token) {
     const err = back.querySelector('#delerr');
     const ok = back.querySelector('#delok');
     const go = async () => {
-      ok.disabled = true; ok.textContent = 'Excluindo...';
+      ok.disabled = true; ok.textContent = 'Aguarde...';
       try {
-        const body = { ids, op: 'delete' };
-        if (usePass) body.password = inp.value; else body.confirmText = inp.value;
-        await api('bulk', { id }, body, token);
-        close(); sel = new Set([...sel].filter((x) => !ids.includes(x))); await reload(); toast('Excluído'); render();
+        const body = usePass ? { password: inp.value } : { confirmText: inp.value };
+        await o.onOk(body);
+        close();
       } catch (e2) {
-        ok.disabled = false; ok.textContent = 'Excluir';
-        err.style.display = 'block'; err.textContent = e2.message || 'Não foi possível excluir';
+        ok.disabled = false; ok.textContent = o.okLabel || 'Excluir';
+        err.style.display = 'block'; err.textContent = e2.message || 'Não foi possível concluir';
       }
     };
     ok.onclick = go;
     inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+  function askDelete(ids) {
+    askDanger({
+      title: `Excluir ${ids.length} convidado(s)?`,
+      body: 'Isso não pode ser desfeito.',
+      onOk: async (b) => {
+        await api('bulk', { id }, { ids, op: 'delete', ...b }, token);
+        sel = new Set([...sel].filter((x) => !ids.includes(x))); await reload(); toast('Excluído'); render();
+      },
+    });
   }
   function tList() {
     const tb = document.getElementById('tabbody');
@@ -423,7 +432,7 @@ async function adminPage(id, token) {
     pickImg('flp', 'profileImg', 640, 0.85, 'Foto de perfil atualizada');
     const rsb = document.getElementById('rsb'); if (rsb) rsb.onclick = async () => { const r = await api('update', { id }, { bannerImg: null }, token); ev = r.event; toast('Banner padrão restaurado'); render(); };
     const rsp = document.getElementById('rsp'); if (rsp) rsp.onclick = async () => { const r = await api('update', { id }, { profileImg: null }, token); ev = r.event; toast('Foto de perfil padrão restaurada'); render(); };
-    document.getElementById('delev').onclick = async () => { if (confirm('Excluir o evento e todas as confirmações? Não dá para desfazer.')) { await api('delete', { id }, {}, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } };
+    document.getElementById('delev').onclick = () => askDanger({ title: 'Excluir este evento?', body: 'Todas as confirmações serão apagadas junto. Isso não pode ser desfeito.', onOk: async (b) => { await api('delete', { id }, b, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } });
   }
   render();
 }
