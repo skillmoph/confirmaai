@@ -74,6 +74,14 @@ function cleanEvent(b, base = {}) {
     };
   }
   if (b.tags !== undefined) ev.tags = (Array.isArray(b.tags) ? b.tags : []).map((t) => clip(t, 30)).filter(Boolean).slice(0, 40);
+  if (b.bannerImg !== undefined) {
+    if (typeof b.bannerImg === 'string' && b.bannerImg.startsWith('data:image/') && b.bannerImg.length < 1400000) ev.bannerImg = b.bannerImg;
+    else delete ev.bannerImg;
+  }
+  if (b.profileImg !== undefined) {
+    if (typeof b.profileImg === 'string' && b.profileImg.startsWith('data:image/') && b.profileImg.length < 500000) ev.profileImg = b.profileImg;
+    else delete ev.profileImg;
+  }
   return ev;
 }
 async function body(req) {

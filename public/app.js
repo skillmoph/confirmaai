@@ -138,9 +138,9 @@ async function guestPage(id, demo) {
     else if (diff === 0) cd = `<span class="inv-count">🎉 É hoje!</span>`;
   }
   $app.innerHTML = layout(`<div class="invite"><div class="inv-card">
-    ${im('hero', 'inv-banner')}
+    ${ev.bannerImg ? `<img class="inv-banner" src="${ev.bannerImg}" alt="">` : im('hero', 'inv-banner')}
     <div class="inv-body">
-      ${t[0] ? ic(t[0], 'inv-ic') : '<img class="inv-ic" src="/img/icone-app.png" alt="">'}
+      ${ev.profileImg ? `<img class="inv-ic" src="${ev.profileImg}" alt="">` : (t[0] ? ic(t[0], 'inv-ic') : '<img class="inv-ic" src="/img/icone-app.png" alt="">')}
       <div class="inv-eyebrow">Você está convidado</div>
       <h1 class="inv-title">${esc(ev.title)}</h1>
       ${demo ? '<span class="chip">Exemplo de convite</span>' : ''}
@@ -205,10 +205,10 @@ async function guestPage(id, demo) {
 }
 function nextSaturday() { const d = new Date(); d.setDate(d.getDate() + 90); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function nextYearDate() { const d = new Date(); d.setMonth(d.getMonth() + 3); return d.toISOString().slice(0, 10); }
-function shrink(file) {
+function shrink(file, max = 1000, qual = 0.7) {
   return new Promise((res) => {
     const r = new FileReader();
-    r.onload = () => { const img = new Image(); img.onload = () => { const m = 1000, s = Math.min(1, m / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = img.width * s; cv.height = img.height * s; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.7)); }; img.onerror = () => res(undefined); img.src = r.result; };
+    r.onload = () => { const img = new Image(); img.onload = () => { const m = max, s = Math.min(1, m / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = img.width * s; cv.height = img.height * s; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', qual)); }; img.onerror = () => res(undefined); img.src = r.result; };
     r.onerror = () => res(undefined); r.readAsDataURL(file);
   });
 }
@@ -328,6 +328,7 @@ async function adminPage(id, token) {
   }
   function tCfg() {
     const tb = document.getElementById('tabbody');
+    const defP = (ev.type && typeOf(ev.type)) ? `/img/tipos/${ev.type}.webp` : '/img/icone-app.png';
     tb.innerHTML = `<div class="card"><h3>Dados do evento</h3><form id="cf">
     <label class="f">Nome<input class="in" name="title" value="${esc(ev.title)}" required></label>
     <div class="two"><label class="f">Data<input class="in" type="date" name="date" value="${esc(ev.date)}" required></label><label class="f">Hora<input class="in" type="time" name="time" value="${esc(ev.time || '')}"></label></div>
@@ -337,8 +338,32 @@ async function adminPage(id, token) {
     <label class="sw">Deixar levar acompanhantes<input type="checkbox" name="allowCompanions" ${ev.allowCompanions ? 'checked' : ''}></label>
     <label class="f">Limite de acompanhantes<input class="in" type="number" min="1" max="10" name="maxCompanions" value="${ev.maxCompanions || 3}"></label>
     <button class="btn">Salvar alterações</button></form>
-    <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)"><button class="btn danger sm" id="delev">Excluir evento</button></div>`;
+    <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)"><button class="btn danger sm" id="delev">Excluir evento</button></div>
+    <div class="card" style="margin-top:14px"><h3>Imagens do convite</h3>
+    <p class="ghost-sub">Troque o banner e a foto de perfil do convite por imagens suas. Grátis, e dá para voltar ao padrão quando quiser.</p>
+    <div class="imged"><img class="imged-banner" src="${ev.bannerImg || '/img/hero.webp'}" alt="Banner do convite">
+    <div class="row" style="margin-top:8px"><b style="flex:1">Banner do convite</b><button class="btn sm" id="upb" type="button">Enviar imagem</button>${ev.bannerImg ? '<button class="btn sm ghost" id="rsb" type="button">Voltar ao padrão</button>' : ''}<input type="file" id="flb" accept="image/*" hidden></div></div>
+    <div class="imged" style="margin-top:18px"><img class="imged-prof" src="${ev.profileImg || defP}" alt="Foto de perfil do convite">
+    <div class="row" style="margin-top:8px"><b style="flex:1">Foto de perfil</b><button class="btn sm" id="upp" type="button">Enviar imagem</button>${ev.profileImg ? '<button class="btn sm ghost" id="rsp" type="button">Voltar ao padrão</button>' : ''}<input type="file" id="flp" accept="image/*" hidden></div></div>
+    <p class="ghost-sub" style="margin-top:12px">As imagens aparecem na hora para todos que abrirem o link do convite.</p></div>`;
     document.getElementById('cf').onsubmit = async (e) => { e.preventDefault(); const f = e.target; const r = await api('update', { id }, { title: f.title.value, date: f.date.value, time: f.time.value, deadline: f.deadline.value, location: f.location.value, message: f.message.value, allowCompanions: f.allowCompanions.checked, maxCompanions: Number(f.maxCompanions.value) }, token); ev = r.event; toast('Salvo'); render(); };
+    const pickImg = (flId, key, m, q, okMsg) => {
+      const fl = document.getElementById(flId);
+      fl.onchange = async () => {
+        const file = fl.files && fl.files[0]; fl.value = '';
+        if (!file) return;
+        const d = await shrink(file, m, q);
+        if (!d) return toast('Não consegui ler essa imagem. Tente outra.');
+        try { const r = await api('update', { id }, { [key]: d }, token); ev = r.event; toast(okMsg); render(); }
+        catch (e) { toast(e.message || 'Erro ao salvar imagem'); }
+      };
+    };
+    document.getElementById('upb').onclick = () => document.getElementById('flb').click();
+    document.getElementById('upp').onclick = () => document.getElementById('flp').click();
+    pickImg('flb', 'bannerImg', 1600, 0.8, 'Banner atualizado');
+    pickImg('flp', 'profileImg', 640, 0.85, 'Foto de perfil atualizada');
+    const rsb = document.getElementById('rsb'); if (rsb) rsb.onclick = async () => { const r = await api('update', { id }, { bannerImg: null }, token); ev = r.event; toast('Banner padrão restaurado'); render(); };
+    const rsp = document.getElementById('rsp'); if (rsp) rsp.onclick = async () => { const r = await api('update', { id }, { profileImg: null }, token); ev = r.event; toast('Foto de perfil padrão restaurada'); render(); };
     document.getElementById('delev').onclick = async () => { if (confirm('Excluir o evento e todas as confirmações? Não dá para desfazer.')) { await api('delete', { id }, {}, token); localStorage.setItem(MY, JSON.stringify(myEvents().filter((x) => x.id !== id))); history.pushState(null, '', '/meus-eventos'); route(); } };
   }
   render();

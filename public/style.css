@@ -140,6 +140,8 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .gift{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .scroll{overflow-x:auto}
 .proofimg{max-width:120px;border-radius:8px;cursor:pointer}
+.imged-banner{display:block;width:100%;aspect-ratio:21/10;object-fit:cover;border-radius:16px;border:1px solid var(--line2,#e5e7eb)}
+.imged-prof{width:92px;height:92px;border-radius:26px;object-fit:cover;border:1px solid var(--line2,#e5e7eb)}
 .ghost-sub{color:var(--mut);font-size:14px}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
 
