@@ -93,7 +93,7 @@ function createPage() {
    <label class="f" id="maxw">Limite de acompanhantes por convidado<select class="in" name="maxCompanions">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <div id="err"></div>
    <button class="btn block" id="go">Continuar</button><p class="ghost-sub" style="text-align:center">Grátis. Sem cadastro.</p>
-  </form></div><div class="preview"><div class="pv-label">Prévia do convite</div><div class="pv-card"><div class="pv-inner">${t ? ic(t[0], 'pv-ic') : im('sucesso', 'pv-ic')}<h3 id="pv-title">${esc(v.title) || 'Nome do evento'}</h3><div class="pv-when" id="pv-when">Escolha a data</div><div class="pv-where" id="pv-where"></div><span class="pv-btn">Confirmar presença</span></div></div><p class="ghost-sub" style="text-align:center;margin-top:10px">É assim que seus convidados vão ver.</p></div></div>`);
+  </form></div><div class="preview"><div class="pv-label">Prévia do convite</div><div class="pv-card"><div class="pv-inner">${t ? ic(t[0], 'pv-ic') : '<img class="pv-ic" src="/img/icone-app.png" alt="">'}<h3 id="pv-title">${esc(v.title) || 'Nome do evento'}</h3><div class="pv-when" id="pv-when">Escolha a data</div><div class="pv-where" id="pv-where"></div><span class="pv-btn">Confirmar presença</span></div></div><p class="ghost-sub" style="text-align:center;margin-top:10px">É assim que seus convidados vão ver.</p></div></div>`);
   const f = document.getElementById('f');
   const sync = () => { document.getElementById('maxw').style.display = f.allowCompanions.checked ? '' : 'none'; };
   f.allowCompanions.onchange = sync; sync();
