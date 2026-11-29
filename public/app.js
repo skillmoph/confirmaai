@@ -274,7 +274,7 @@ async function adminPage(id, token) {
       : mode === 'gestao'
       ? `<label class="ghost-sub" for="delpw">Digite a senha de gestão do evento para confirmar</label><input class="in" id="delpw" type="password" placeholder="Senha de gestão">`
       : mode === 'criar'
-      ? `<label class="ghost-sub" for="delpw">Este evento não tem conta. Crie a senha de gestão dele para confirmar:</label><input class="in" id="delpw" type="password" placeholder="Nova senha de gestão (mín. 4)"><input class="in" id="delpw2" type="password" placeholder="Repita a senha" style="margin-top:8px">`
+      ? `<label class="ghost-sub" for="delpw">Este evento não tem conta. Crie uma senha de gestão para confirmar:</label><input class="in" id="delpw" type="password" placeholder="Nova senha de gestão (mín. 4)">`
       : `<label class="ghost-sub" for="delpw">Digite <b>EXCLUIR</b> para confirmar</label><input class="in" id="delpw" placeholder="EXCLUIR" autocomplete="off">`;
     const back = document.createElement('div');
     back.className = 'modal-back';
@@ -294,7 +294,7 @@ async function adminPage(id, token) {
       ok.disabled = true; ok.textContent = 'Aguarde...';
       try {
         let body;
-        if (mode === 'criar') body = { newPassword: inp.value, newPassword2: back.querySelector('#delpw2').value };
+        if (mode === 'criar') body = { newPassword: inp.value };
         else if (mode === 'texto') body = { confirmText: inp.value };
         else body = { password: inp.value };
         await o.onOk(body);

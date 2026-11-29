@@ -358,9 +358,8 @@ export default async function handler(req, res) {
         const pw = String(b.password || '');
         if (!pw || hashPass(pw, ev.managePassSalt) !== ev.managePassHash) return send(401, { error: 'Senha de gestão incorreta. Nada foi excluído.' });
       } else {
-        const p1 = String(b.newPassword || ''), p2 = String(b.newPassword2 || '');
+        const p1 = String(b.newPassword || '');
         if (p1.length < 4) return send(400, { error: 'A senha de gestão precisa ter pelo menos 4 caracteres.' });
-        if (p1 !== p2) return send(400, { error: 'As senhas não coincidem.' });
       }
       await d1('DELETE FROM guests WHERE event_id = ?', [id]);
       await d1('DELETE FROM events WHERE id = ?', [id]);
