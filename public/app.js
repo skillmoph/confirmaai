@@ -60,7 +60,7 @@ function layout(inner, opts = {}) {
   return `<header class="nav"><a class="logo" href="/" data-link><img class="logo-ic" src="/img/icone-app.png" alt="">Vem pra Festa</a>
   <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a>${authNav}<a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
-  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} Vem pra Festa · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
+  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} Vem pra Festa · Convite online simples e grátis<br><a href="/" data-link><b>Crie seu convite grátis</b></a> · <a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
 }
 
 /* ---------- Landing ---------- */
