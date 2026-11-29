@@ -131,25 +131,42 @@ async function guestPage(id, demo) {
   const c = ev.contributions || {};
   const done = demo ? null : (localStorage.getItem('mev_rsvp_' + ev.id) ? JSON.parse(localStorage.getItem('mev_rsvp_' + ev.id)) : null);
   const answered = (inv && inv.status !== 'pending') ? { status: inv.status, name: inv.name } : done;
-  $app.innerHTML = layout(`<div class="evhead">${im('convidado', 'ev-banner')}${ic(t[0], 'ev-ic')}<h1>${esc(ev.title)}</h1>${demo ? '<span class="chip">Exemplo de convite</span>' : ''}</div>
-  <div class="wrap"><div class="info card">
-   <div class="it"><b>📅 Quando</b><span>${esc(fmtDate(ev.date, ev.time))}</span></div>
-   ${ev.location ? `<div class="it"><b>📍 Onde</b><span>${esc(ev.location)}</span><br><a href="${mapUrl(ev.location)}" target="_blank" rel="noopener">Abrir no mapa</a></div>` : ''}
-   ${ev.message ? `<div class="it"><b>💬 Recado</b><span>${esc(ev.message)}</span></div>` : ''}
-   ${ev.deadline ? `<div class="it"><b>⏳ Confirme até</b><span>${esc(fmtDate(ev.deadline.slice(0, 10)))}</span></div>` : ''}
+  let cd = '';
+  if (ev.date) {
+    const diff = Math.ceil((new Date(ev.date + 'T' + (ev.time || '00:00')) - new Date()) / 864e5);
+    if (diff > 0) cd = `<span class="inv-count">⏳ Faltam ${diff} dia${diff > 1 ? 's' : ''}</span>`;
+    else if (diff === 0) cd = `<span class="inv-count">🎉 É hoje!</span>`;
+  }
+  $app.innerHTML = layout(`<div class="invite"><div class="inv-card">
+    ${im('convidado', 'inv-banner')}
+    <div class="inv-body">
+      ${ic(t[0], 'inv-ic')}
+      <div class="inv-eyebrow">Você está convidado</div>
+      <h1 class="inv-title">${esc(ev.title)}</h1>
+      ${demo ? '<span class="chip">Exemplo de convite</span>' : ''}
+      <div class="inv-div"><i></i>✦<i></i></div>
+      ${cd}
+      <div class="inv-rows">
+        <div class="inv-row"><span class="inv-ico">📅</span><div><b>Quando</b><span>${esc(fmtDate(ev.date, ev.time))}</span></div></div>
+        ${ev.location ? `<div class="inv-row"><span class="inv-ico">📍</span><div><b>Onde</b><span>${esc(ev.location)}</span><br><a class="btn ghost sm inv-map" href="${mapUrl(ev.location)}" target="_blank" rel="noopener">Abrir no mapa</a></div></div>` : ''}
+        ${ev.message ? `<div class="inv-row"><span class="inv-ico">💬</span><div><b>Recado</b><span class="inv-quote">${esc(ev.message)}</span></div></div>` : ''}
+        ${ev.deadline ? `<div class="inv-row"><span class="inv-ico">⏳</span><div><b>Confirme até</b><span>${esc(fmtDate(ev.deadline.slice(0, 10)))}</span></div></div>` : ''}
+      </div>
+      ${ev.confirmedCount ? `<div class="inv-social">🎉 ${ev.confirmedCount} pessoas já confirmaram</div>` : ''}
+    </div>
   </div>
   <div class="info" id="rsvp"></div>
-  ${c.enabled ? `<div class="info card"><h3>🎁 Presentes e contribuições</h3>
+  ${c.enabled ? `<div class="info card giftcard">${im('presentes', 'gift-banner')}<h3>🎁 Presentes e contribuições</h3>
     ${c.receiver ? `<p class="ghost-sub">Quem recebe: ${esc(c.receiver)}</p>` : ''}
     ${(c.gifts || []).map((g) => `<div class="gift"><span>${esc(g.name)}</span><b>${g.value ? money(g.value, c.currency) : ''}</b></div>`).join('')}
     ${c.pixKey ? `<p style="margin-top:12px"><b>Chave Pix:</b> <span id="pix">${esc(c.pixKey)}</span></p><button class="btn ghost sm" id="cpix">Copiar chave Pix</button>` : ''}
     <p class="ghost-sub">O valor vai direto para a conta informada, sem intermediação.</p></div>` : ''}
-  <p style="text-align:center" class="ghost-sub">${ev.confirmedCount ? `${ev.confirmedCount} pessoas já confirmaram` : ''}</p></div>`);
+  </div>`);
   const cp = document.getElementById('cpix'); if (cp) cp.onclick = () => copy(c.pixKey);
   const box = document.getElementById('rsvp');
   const renderForm = (prefill) => {
     const maxC = ev.allowCompanions ? (ev.maxCompanions || 0) : 0;
-    box.innerHTML = `<div class="card"><form id="rf">
+    box.innerHTML = `<div class="card rsvp-card"><h3 class="rsvp-title">Confirme sua presença</h3><form id="rf">
       <label class="f">Seu nome ${inv && inv.name ? '' : '(nome e sobrenome)'}<input class="in" name="name" required maxlength="80" placeholder="Nome e sobrenome" value="${esc(prefill?.name || (inv && inv.name) || '')}" ${inv && inv.name ? 'readonly' : ''}></label>
       ${maxC ? `<div id="comps"></div><button type="button" class="btn ghost sm" id="addc">+ Adicionar acompanhante</button>` : ''}
       ${c.enabled && c.requireProof ? `<label class="f" style="margin-top:12px">Comprovante do Pix<input class="in" type="file" accept="image/*" name="proof" required></label>` : (c.enabled ? `<label class="f" style="margin-top:12px">Comprovante do Pix (opcional)<input class="in" type="file" accept="image/*" name="proof"></label>` : '')}
@@ -178,7 +195,7 @@ async function guestPage(id, demo) {
   };
   const renderDone = (a) => {
     if (a.status === 'yes') confetti();
-    box.innerHTML = `<div class="msg ${a.status === 'yes' ? 'ok' : 'warn'}" style="text-align:center;font-size:17px">${a.status === 'yes' ? `✔ Presença confirmada, ${esc(a.name.split(' ')[0])}! Até lá.` : `Resposta registrada, ${esc(a.name.split(' ')[0])}. Que pena que não dá!`}</div>
+    box.innerHTML = `${a.status === 'yes' ? '<img class="done-img" src="/img/sucesso.webp" alt="">' : ''}<div class="msg ${a.status === 'yes' ? 'ok' : 'warn'}" style="text-align:center;font-size:17px">${a.status === 'yes' ? `✔ Presença confirmada, ${esc(a.name.split(' ')[0])}! Até lá.` : `Resposta registrada, ${esc(a.name.split(' ')[0])}. Que pena que não dá!`}</div>
     <div class="row">${ev.location ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${mapUrl(ev.location)}">Abrir no mapa</a>` : ''}<button class="btn ghost sm" id="chg">Alterar resposta</button></div>`;
     document.getElementById('chg').onclick = () => renderForm({ name: a.name });
   };
