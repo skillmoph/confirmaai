@@ -74,6 +74,56 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
+/* ---- SEO helpers: per-event invite page (Open Graph) ---- */
+const BASE = 'https://vemprafesta.vercel.app';
+const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+function fmtPt(d, t) {
+  const [y, m, da] = String(d || '').split('-').map(Number);
+  if (!y || !m || !da) return '';
+  const wd = DIAS[new Date(y, m - 1, da).getDay()];
+  const s = `${wd}, ${da} de ${MESES[m - 1]} de ${y}`;
+  return t ? `${s} às ${t}` : s;
+}
+function inviteHtml({ title, desc, url, ogImg }) {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>${escH(title)}</title>
+<meta name="description" content="${escH(desc)}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a73e8">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="${escH(url)}">
+<meta property="og:site_name" content="Vem pra Festa">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escH(title)}">
+<meta property="og:description" content="${escH(desc)}">
+<meta property="og:url" content="${escH(url)}">
+<meta property="og:image" content="${escH(ogImg)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escH(title)}">
+<meta name="twitter:description" content="${escH(desc)}">
+<meta name="twitter:image" content="${escH(ogImg)}">
+<link rel="apple-touch-icon" href="/img/icone-app.png">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+<script src="/qrcode.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>`;
+}
+
 function publicEvent(ev) {
   const { adminHash, userId, ...rest } = ev;
   return rest;
@@ -294,6 +344,32 @@ export default async function handler(req, res) {
       await d1('DELETE FROM guests WHERE event_id = ?', [id]);
       await d1('DELETE FROM events WHERE id = ?', [id]);
       return send(200, { ok: true });
+    }
+    if (a === 'og-img' && req.method === 'GET') {
+      const ev = id ? await readEvent(id).catch(() => null) : null;
+      const du = ev && typeof ev.bannerImg === 'string' ? ev.bannerImg : '';
+      const mm = du.match(/^data:image\/(jpeg|jpg|png);base64,([A-Za-z0-9+/=\s]+)$/);
+      if (!mm) {
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        return res.redirect(302, '/img/og.jpg');
+      }
+      res.setHeader('Content-Type', mm[1] === 'png' ? 'image/png' : 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.status(200).send(Buffer.from(mm[2], 'base64'));
+    }
+    if (a === 'invite-page' && req.method === 'GET') {
+      const ev = id ? await readEvent(id).catch(() => null) : null;
+      const name = clip((ev && ev.title) || 'Convite', 120);
+      const when = ev && ev.date ? fmtPt(ev.date, ev.time) : '';
+      const where = ev && ev.location ? clip(ev.location, 120) : '';
+      let desc = when ? `Você foi convidado: ${when}` : 'Você foi convidado!';
+      if (where) desc += ` · ${where}`;
+      desc += ' Confirme sua presença pelo link.';
+      const ogImg = ev ? `${BASE}/api?a=og-img&id=${id}` : `${BASE}/img/og.jpg`;
+      const html = inviteHtml({ title: `${name} | Vem pra Festa`, desc, url: `${BASE}/e/${id}`, ogImg });
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      return res.status(200).send(html);
     }
     return send(404, { error: 'not found' });
   } catch (e) {

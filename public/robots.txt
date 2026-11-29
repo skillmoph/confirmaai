@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /g/
+Disallow: /e/
+
+Sitemap: https://vemprafesta.vercel.app/sitemap.xml

@@ -2,6 +2,7 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api", "destination": "/api/index.js" },
+    { "source": "/e/:id", "destination": "/api/index.js?a=invite-page&id=:id" },
     { "source": "/((?!api/|assets/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }

@@ -66,7 +66,7 @@ function layout(inner, opts = {}) {
 /* ---------- Landing ---------- */
 function landing(type) {
   const t = type ? typeOf(type) : null;
-  const title = t ? `Convite online de ${t[2]}` : 'Convite online';
+  const title = t ? `Convite online de ${t[2]}` : 'Convite online com confirmação de presença';
   document.title = `${title} | Vem pra Festa`;
   const createHref = '/novo' + (t ? `?tipo=${t[0]}` : '');
   $app.innerHTML = layout(`
@@ -457,6 +457,26 @@ async function myPage() {
 }
 function textPage(title, html) { document.title = title + ' | Vem pra Festa'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
 
+const SITE = 'https://vemprafesta.vercel.app';
+const DEFAULT_DESC = 'Crie seu convite online em 1 minuto, compartilhe o link no WhatsApp e acompanhe a lista de presença em tempo real. 100% grátis, sem cadastro.';
+function applyMeta(p) {
+  const md = document.querySelector('meta[name="description"]');
+  const rb = document.querySelector('meta[name="robots"]');
+  const cn = document.querySelector('link[rel="canonical"]');
+  const og = document.querySelector('meta[property="og:url"]');
+  let desc = DEFAULT_DESC, robots = 'index,follow';
+  const tm = p.match(/^\/convite\/([\w-]+)$/);
+  if (tm && typeOf(tm[1])) desc = `Crie seu convite online de ${typeOf(tm[1])[2]} com confirmação de presença: mande o link no WhatsApp e acompanhe quem confirmou em tempo real. Grátis, sem cadastro.`;
+  else if (p === '/novo' || p === '/new') desc = 'Crie seu convite online grátis com confirmação de presença: nome, data, local e link para mandar no WhatsApp em 1 minuto.';
+  else if (p === '/demo') desc = 'Veja um exemplo de convite online do Vem pra Festa, com confirmação de presença, lista de convidados e botão de mapa.';
+  else if (p === '/entrar' || p === '/login' || p === '/cadastro') desc = 'Entre ou crie sua conta grátis no Vem pra Festa para gerenciar seus convites de qualquer aparelho.';
+  else if (p === '/meus-eventos') desc = 'Seus eventos e convites do Vem pra Festa em um só lugar.';
+  if (/^\/[eg]\//.test(p)) robots = 'noindex,nofollow';
+  if (md) md.setAttribute('content', desc);
+  if (rb) rb.setAttribute('content', robots);
+  if (cn) cn.setAttribute('href', SITE + p);
+  if (og) og.setAttribute('content', SITE + p);
+}
 function route() {
   const p = location.pathname.replace(/\/+$/, '') || '/';
   window.scrollTo(0, 0);
@@ -472,6 +492,7 @@ function route() {
   else if (p === '/privacidade') textPage('Política de privacidade', '<p>Guardamos apenas os dados que você e seus convidados informam no evento: nomes, respostas e, se você ativar, comprovantes. Esses dados ficam acessíveis somente por quem tem o link do painel. Você pode excluir o evento a qualquer momento nas configurações.</p>');
   else if (p === '/termos') textPage('Termos de uso', '<p>O Vem pra Festa é um serviço gratuito para criar convites e acompanhar confirmações de presença. Você é responsável pelo conteúdo do seu evento e pelo uso dos dados dos convidados. O serviço é oferecido como está, sem garantia de disponibilidade.</p>');
   else landing();
+  applyMeta(p);
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#sair')) { logout(); return; }
