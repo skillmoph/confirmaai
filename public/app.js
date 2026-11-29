@@ -119,7 +119,7 @@ function createPage() {
 /* ---------- Guest page ---------- */
 async function guestPage(id, demo) {
   let ev;
-  if (demo) ev = { id: 'demo', title: 'Aniversário de 30 da Júlia', date: nextYearDate(), time: '21:00', location: 'Rooftop Vista 44, Rua Augusta 1200, São Paulo - SP', allowCompanions: true, maxCompanions: 2, message: 'Vem comemorar comigo! Gin e drinks até 23h, depois DJ a noite toda. Chegue cedo e traga sua melhor energia!', type: 'aniversario', contributions: { enabled: true, pixKey: 'julia.30@exemplo.com', receiver: 'Júlia Santos', requireProof: false, currency: 'BRL', gifts: [{ id: 'a', name: 'Cota da viagem de aniversário', value: 100 }, { id: 'b', name: 'Kit bar em casa', value: 150 }] }, confirmedCount: 42 };
+  if (demo) ev = { id: 'demo', title: 'Aniversário de 30 da Júlia', date: nextSaturday(), time: '21:00', location: 'Rooftop Vista 44, Rua Augusta 1200, São Paulo - SP', allowCompanions: true, maxCompanions: 2, message: 'Vem comemorar comigo! Gin e drinks até 23h, depois DJ a noite toda. Chegue cedo e traga sua melhor energia!', type: 'aniversario', contributions: { enabled: true, pixKey: 'julia.30@exemplo.com', receiver: 'Júlia Santos', requireProof: false, currency: 'BRL', gifts: [{ id: 'a', name: 'Cota da viagem de aniversário', value: 100 }, { id: 'b', name: 'Kit bar em casa', value: 150 }] }, confirmedCount: 42 };
   else {
     $app.innerHTML = layout('<div class="hero"><p>Carregando...</p></div>', { nofooter: true });
     try { ev = await api('event', { id, g: new URLSearchParams(location.search).get('g') || '' }); }
@@ -138,7 +138,7 @@ async function guestPage(id, demo) {
     else if (diff === 0) cd = `<span class="inv-count">🎉 É hoje!</span>`;
   }
   $app.innerHTML = layout(`<div class="invite"><div class="inv-card">
-    ${im('convidado', 'inv-banner')}
+    ${im('hero', 'inv-banner')}
     <div class="inv-body">
       ${t[0] ? ic(t[0], 'inv-ic') : '<img class="inv-ic" src="/img/icone-app.png" alt="">'}
       <div class="inv-eyebrow">Você está convidado</div>
@@ -203,6 +203,7 @@ async function guestPage(id, demo) {
   else if (answered) renderDone(answered);
   else renderForm();
 }
+function nextSaturday() { const d = new Date(); d.setDate(d.getDate() + 90); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d.toISOString().slice(0, 10); }
 function nextYearDate() { const d = new Date(); d.setMonth(d.getMonth() + 3); return d.toISOString().slice(0, 10); }
 function shrink(file) {
   return new Promise((res) => {
