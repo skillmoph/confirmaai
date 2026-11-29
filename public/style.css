@@ -21,16 +21,16 @@ a{color:var(--p2)}
 
 /* nav — barra branca estilo app do Google */
 .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;max-width:1060px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-weight:500;font-size:20px;color:var(--mut);text-decoration:none;letter-spacing:.2px}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:500;font-size:20px;color:var(--mut);text-decoration:none;letter-spacing:.2px}
 .logo i{width:32px;height:32px;border-radius:8px;background:var(--p);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:17px;font-weight:700}
 .nav nav{display:flex;gap:22px;align-items:center;font-size:14px}
-.nav nav a{color:var(--mut);text-decoration:none;font-weight:500}
+.nav nav a{color:var(--mut);text-decoration:none;font-weight:500;white-space:nowrap}
 .nav nav a:hover{color:var(--p2)}
 .nav nav a.btn{color:#fff}
 .nav nav a.btn:hover{color:#fff}
 
 /* buttons — M3 filled / outlined / tonal, formato pílula */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:var(--p);color:#fff;font-weight:500;font-size:15px;padding:12px 26px;cursor:pointer;text-decoration:none;font-family:inherit;letter-spacing:.1px;transition:background .15s,box-shadow .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;white-space:nowrap;border-radius:999px;background:var(--p);color:#fff;font-weight:500;font-size:15px;padding:12px 26px;cursor:pointer;text-decoration:none;font-family:inherit;letter-spacing:.1px;transition:background .15s,box-shadow .15s}
 .btn:hover{background:var(--p2);box-shadow:var(--shadow1)}
 .btn:active{box-shadow:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -117,7 +117,7 @@ input.in[type=date]::-webkit-date-and-time-value,input.in[type=time]::-webkit-da
 .msg.ok{background:#e6f4ea;color:#137333}
 .msg.warn{background:#fef7e0;color:#b06000}
 .comp{display:flex;gap:8px;margin-top:8px}
-.sticky-cta{position:sticky;bottom:12px;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:20px;padding:12px;box-shadow:var(--shadow3);margin-top:16px}
+.rsvp-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line2)}
 
 /* admin */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
@@ -148,7 +148,8 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
 
 @media(max-width:860px){.creategrid{grid-template-columns:1fr}.preview{position:static;order:-1}}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.nav nav a.hide{display:none}.two{grid-template-columns:1fr}.formcard{padding:24px 18px;border-radius:20px}.wrap{padding:0 14px}}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.nav nav a.hide{display:none}.two{grid-template-columns:1fr}.formcard{padding:24px 18px;border-radius:20px}.wrap{padding:0 14px}.nav{padding:12px 14px;gap:10px}.nav nav{gap:14px}.logo{font-size:16px;gap:8px}.logo-ic{width:28px;height:28px}}
+@media(max-width:560px){.mhide{display:none!important}}
 
 /* toast — snackbar M3 */
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px);background:#1f1f1f;color:#fff;padding:14px 24px;border-radius:8px;opacity:0;transition:.25s;z-index:99;pointer-events:none;box-shadow:var(--shadow3);font-weight:400;font-size:14px}
@@ -175,7 +176,7 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 
 /* ---- convite (página do convidado): redesign estilo Paperless Post/Evite ---- */
 .invite{max-width:640px;margin:0 auto;padding:26px 16px 0}
-.invite .info{max-width:560px}
+.invite .info{max-width:none}
 .inv-card{background:#fff;border:1px solid var(--line2);border-radius:32px;overflow:hidden;box-shadow:var(--shadow3)}
 .inv-banner{display:block;width:100%;aspect-ratio:21/10;object-fit:cover}
 .inv-body{padding:0 26px 26px;text-align:center}

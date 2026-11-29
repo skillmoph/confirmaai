@@ -56,7 +56,7 @@ function layout(inner, opts = {}) {
   const s = session();
   const authNav = s
     ? `<a href="/meus-eventos" data-link>Meus eventos</a><button class="btn ghost sm" id="sair" type="button" title="${esc(s.email)}">Sair</button>`
-    : `<a href="/meus-eventos" data-link>Meus eventos</a><a href="/entrar" data-link>Entrar</a>`;
+    : `<a href="/meus-eventos" data-link>Meus eventos</a><a class="mhide" href="/entrar" data-link>Entrar</a>`;
   return `<header class="nav"><a class="logo" href="/" data-link><img class="logo-ic" src="/img/icone-app.png" alt="">Vem pra Festa</a>
   <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a>${authNav}<a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
@@ -188,8 +188,8 @@ async function guestPage(id, demo) {
       <label class="f">Seu nome ${inv && inv.name ? '' : '(nome e sobrenome)'}<input class="in" name="name" required maxlength="80" placeholder="Nome e sobrenome" value="${esc(prefill?.name || (inv && inv.name) || '')}" ${inv && inv.name ? 'readonly' : ''}></label>
       ${maxC ? `<div id="comps"></div><button type="button" class="btn ghost sm" id="addc">+ Adicionar acompanhante</button>` : ''}
       ${c.enabled && c.requireProof ? `<label class="f" style="margin-top:12px">Comprovante do Pix<input class="in" type="file" accept="image/*" name="proof" required></label>` : (c.enabled ? `<label class="f" style="margin-top:12px">Comprovante do Pix (opcional)<input class="in" type="file" accept="image/*" name="proof"></label>` : '')}
-      <div id="err"></div></form></div>
-      <div class="row sticky-cta" style="flex-direction:column"><button class="btn block" id="yes">✔ Confirmar presença</button><button class="btn ghost block" id="no">Não poderei ir</button></div>`;
+      <div id="err"></div></form>
+      <div class="rsvp-actions"><button class="btn block" id="yes">✔ Confirmar presença</button><button class="btn ghost block" id="no">Não poderei ir</button></div></div>`;
     const comps = document.getElementById('comps'); let n = 0;
     const addc = document.getElementById('addc');
     if (addc) addc.onclick = () => { if (n >= maxC) return toast(`Limite de ${maxC} acompanhante(s)`); n++; const d = document.createElement('div'); d.className = 'comp'; d.innerHTML = `<input class="in" style="margin:0" placeholder="Nome do acompanhante" maxlength="80"><button type="button" class="btn ghost sm">✕</button>`; d.querySelector('button').onclick = () => { d.remove(); n--; }; comps.appendChild(d); };
