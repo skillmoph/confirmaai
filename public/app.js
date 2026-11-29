@@ -269,9 +269,11 @@ async function adminPage(id, token) {
     const tags = [...new Set([...(ev.tags || []), ...guests.flatMap((g) => g.tags || [])])];
     const shown = guests.filter((g) => (fStatus === 'all' || g.status === fStatus) && (!fTag || (g.tags || []).includes(fTag)) && (!fText || (g.name + ' ' + (g.companions || []).join(' ')).toLowerCase().includes(fText.toLowerCase())));
     const people = shown.filter((g) => g.status === 'yes').reduce((n, g) => n + 1 + (g.companions || []).length, 0);
-    tb.innerHTML = `<div class="bar"><input class="in" id="ft" placeholder="Buscar convidado" value="${esc(fText)}"><select class="in" id="fs" style="flex:none;width:auto"><option value="all">Todos</option><option value="yes">Confirmados</option><option value="no">Não vão</option><option value="pending">Aguardando</option></select><select class="in" id="ftag" style="flex:none;width:auto"><option value="">Todas as tags</option>${tags.map((t) => `<option ${t === fTag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><button class="btn sm ghost" id="pdf">Baixar PDF</button><button class="btn sm ghost" id="csv">Baixar CSV</button></div>
-    <div class="bar"><span class="ghost-sub">${shown.length} convidado(s), ${people} pessoa(s) confirmada(s) · ${sel.size} selecionado(s)</span>
-      <input class="in" id="tagn" placeholder="Tag (ex.: Mesa 1)" style="flex:none;width:150px"><button class="btn sm" id="addtag" ${sel.size ? '' : 'disabled'}>Aplicar tag</button><button class="btn sm ghost" id="rmtag" ${sel.size ? '' : 'disabled'}>Remover tag</button><button class="btn sm ghost" id="mkyes" ${sel.size ? '' : 'disabled'}>Marcar confirmado</button><button class="btn sm danger" id="del" ${sel.size ? '' : 'disabled'}>Excluir</button></div>
+    tb.innerHTML = `<div class="card panel-tools">
+      <div class="pt-row"><input class="in pt-search" id="ft" placeholder="Buscar convidado" value="${esc(fText)}"><select class="in pt-sel" id="fs"><option value="all">Todos</option><option value="yes">Confirmados</option><option value="no">Não vão</option><option value="pending">Aguardando</option></select><select class="in pt-sel" id="ftag"><option value="">Todas as tags</option>${tags.map((t) => `<option ${t === fTag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      <div class="pt-sub"><span class="ghost-sub">${shown.length} convidado(s) · ${people} pessoa(s) confirmada(s)</span><span class="pt-exp"><button class="btn sm ghost" id="pdf">Baixar PDF</button><button class="btn sm ghost" id="csv">Baixar CSV</button></span></div>
+    </div>
+    ${sel.size ? `<div class="bulkbar"><span class="bcount">✓ ${sel.size} selecionado(s)</span><input class="in" id="tagn" placeholder="Tag (ex.: Mesa 1)"><button class="btn sm" id="addtag">Aplicar tag</button><button class="btn sm ghost" id="rmtag">Remover tag</button><button class="btn sm ghost" id="mkyes">Marcar confirmado</button><button class="btn sm danger" id="del">Excluir</button><button class="btn sm ghost" id="clrsel">Limpar</button></div>` : ''}
     <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all"></th><th>Nome</th><th>Status</th><th>Acompanhantes</th><th>Tags</th><th>Comprovante</th></tr></thead><tbody>
     ${shown.length ? shown.map((g) => `<tr><td><input type="checkbox" class="cb" data-id="${g.id}" ${sel.has(g.id) ? 'checked' : ''}></td><td>${esc(g.name)}${g.nominal ? ' <span class="ghost-sub">(nominal)</span>' : ''}</td><td class="st ${g.status}">${stLabel[g.status]}</td><td>${esc((g.companions || []).join(', '))}</td><td>${(g.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</td><td>${g.proof ? `<img class="proofimg" src="${g.proof}" data-big="1">` : ''}</td></tr>`).join('') : `<tr><td colspan="6" class="ghost-sub" style="text-align:center;padding:26px">Nenhuma confirmação ainda. Compartilhe o link acima.</td></tr>`}
     </tbody></table></div>`;
@@ -283,10 +285,14 @@ async function adminPage(id, token) {
     tb.querySelectorAll('.cb').forEach((c) => c.onchange = () => { c.checked ? sel.add(c.dataset.id) : sel.delete(c.dataset.id); tList(); });
     tb.querySelectorAll('[data-big]').forEach((i) => i.onclick = () => { const w = window.open(); w.document.write(`<img src="${i.src}" style="max-width:100%">`); });
     const bulk = async (payload) => { await api('bulk', { id }, { ids: [...sel], ...payload }, token); await reload(); toast('Pronto'); render(); };
-    document.getElementById('addtag').onclick = () => { const t = document.getElementById('tagn').value.trim(); if (t) bulk({ op: 'addTag', tag: t }); else toast('Digite a tag'); };
-    document.getElementById('rmtag').onclick = () => { const t = document.getElementById('tagn').value.trim() || fTag; if (t) bulk({ op: 'removeTag', tag: t }); else toast('Digite a tag'); };
-    document.getElementById('mkyes').onclick = () => bulk({ op: 'status', status: 'yes' });
-    document.getElementById('del').onclick = () => { if (confirm(`Excluir ${sel.size} convidado(s)?`)) { const x = [...sel]; sel = new Set(); api('bulk', { id }, { ids: x, op: 'delete' }, token).then(reload).then(render); } };
+    const $b = (x) => document.getElementById(x);
+    if ($b('addtag')) {
+      $b('addtag').onclick = () => { const t = $b('tagn').value.trim(); if (t) bulk({ op: 'addTag', tag: t }); else toast('Digite a tag'); };
+      $b('rmtag').onclick = () => { const t = $b('tagn').value.trim() || fTag; if (t) bulk({ op: 'removeTag', tag: t }); else toast('Digite a tag'); };
+      $b('mkyes').onclick = () => bulk({ op: 'status', status: 'yes' });
+      $b('del').onclick = () => { if (confirm(`Excluir ${sel.size} convidado(s)?`)) { const x = [...sel]; sel = new Set(); api('bulk', { id }, { ids: x, op: 'delete' }, token).then(reload).then(render); } };
+      $b('clrsel').onclick = () => { sel = new Set(); tList(); };
+    }
     document.getElementById('pdf').onclick = () => printList(shown);
     document.getElementById('csv').onclick = () => {
       const rows = [['Nome', 'Status', 'Acompanhantes', 'Tags'], ...shown.map((g) => [g.name, stLabel[g.status], (g.companions || []).join('; '), (g.tags || []).join('; ')])];

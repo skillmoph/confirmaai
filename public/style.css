@@ -207,3 +207,19 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 /* selo viral no convite do convidado */
 .inv-badge{display:block;text-align:center;margin:16px auto 0;padding:11px 18px;background:#fff;border:1px solid #dbe4f0;border-radius:999px;color:#1a73e8;text-decoration:none;font-size:14px;box-shadow:0 2px 6px rgba(15,40,90,.08);max-width:360px}
 .inv-badge:hover{border-color:#1a73e8}
+
+/* ---- painel: ferramentas da lista + acoes em massa ---- */
+.panel-tools{padding:16px 18px}
+.pt-row{display:flex;gap:10px;flex-wrap:wrap}
+.pt-search{flex:1;min-width:180px;margin:0}
+.pt-sel{flex:none;width:auto;margin:0}
+.pt-sub{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+.pt-exp{display:flex;gap:8px;flex:none}
+.bulkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--tonal);border:1px solid #d2e3fc;border-radius:16px;padding:12px 14px;margin:12px 0}
+.bulkbar .bcount{font-weight:500;color:var(--tonal-ink);white-space:nowrap;margin-right:4px}
+.bulkbar .in{margin:0;width:150px;flex:none;background:#fff}
+@media(max-width:720px){
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  .tab{flex:none}
+  .bulkbar .in{flex:1;min-width:120px}
+}
