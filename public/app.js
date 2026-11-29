@@ -80,6 +80,7 @@ function landing(type) {
    <div class="card step"><img class="step-ic" src="/img/passos/acompanhar.webp" alt=""><b>3</b><h3>Acompanhe as confirmações</h3><p>Lista de presença simples, sempre atualizada.</p></div></div></section>
   <section><div class="stats card"><div><img class="st-ic" src="/img/passos/gratis.webp" alt=""><strong>100% grátis</strong>para criar e compartilhar</div><div><img class="st-ic" src="/img/passos/link.webp" alt=""><strong>1 link</strong>para todos os convidados</div><div><img class="st-ic" src="/img/passos/semcadastro.webp" alt=""><strong>0 cadastro</strong>você gerencia por um link mágico</div></div></section>
   <section><h2 style="text-align:center">Tipos de eventos</h2><div class="chips">${TYPES.map((x) => `<a class="chip" href="/convite/${x[0]}" data-link>${ic(x[0], 'chip-ic')}${x[2]}</a>`).join('')}</div></section>
+  <section><h2 style="text-align:center">O que é confirmação de presença online?</h2><p style="max-width:640px;margin:0 auto">Confirmação de presença online (RSVP) é a forma de saber quem vai ao seu evento sem perguntar um por um: você envia um único link do convite, cada convidado toca em Confirmar presença pelo celular e a lista se atualiza sozinha no seu painel, em tempo real.</p></section>
   <section id="recursos"><h2 style="text-align:center">Tudo para organizar seu evento</h2><div class="feat">
    ${[['Convites nominais', 'Gere um link para cada convidado, já com o nome preenchido.'], ['Envio simples', 'WhatsApp, redes sociais, e-mail ou SMS.'], ['Validação', 'Evita nomes duplicados e confirmações repetidas.'], ['QR Code', 'Imprima no convite físico para confirmar rápido.'], ['Link para Canva', 'Coloque o link direto na arte do seu convite.'], ['Lista de presentes', 'Receba por Pix direto na sua conta, sem comissão.'], ['Comprovantes', 'Convidados anexam o comprovante do Pix.'], ['Lista em PDF', 'Baixe a lista ordenada, com tags, para conferência.'], ['Acompanhantes', 'Defina quantos acompanhantes cada convidado pode levar.'], ['Tags e filtros', 'Mesa 1, Família, Veganos: organize como quiser.'], ['Ações em massa', 'Selecione vários convidados e altere de uma vez.'], ['Prazo de confirmação', 'Feche as respostas na data que você escolher.']].map((f, i) => `<div class="card"><img class="feat-ic" src="/img/${['recursos/nominais','recursos/envio','recursos/validacao','recursos/qrcode','recursos/canva','recursos/presentes','recursos/comprovantes','recursos/pdf','recursos/acompanhantes','recursos/tags','recursos/acoes','passos/acompanhar'][i]}.webp" alt="" loading="lazy"><h3>${f[0]}</h3><p>${f[1]}</p></div>`).join('')}
   </div></section>
@@ -91,7 +92,8 @@ function landing(type) {
    <details><summary>Posso liberar acompanhantes?</summary><p>Sim, e definir um limite por convidado. Também dá para não liberar.</p></details>
    <details><summary>Como funciona a lista de presentes?</summary><p>Opcional. Você informa a chave Pix e os presentes. O dinheiro vai direto para a sua conta, sem intermediação.</p></details>
    <details><summary>Consigo gerar um PDF da lista?</summary><p>Sim, a qualquer momento, dentro do painel do evento.</p></details>
-  </section></div>`);
+  </section>
+  <section><h2 style="text-align:center">Guias</h2><p style="text-align:center"><a href="/guia/confirmacao-de-presenca-pelo-whatsapp" data-link>Confirmação de presença pelo WhatsApp</a> · <a href="/guia/lista-de-presenca-online" data-link>Lista de presença online</a> · <a href="/guia/convite-online-gratis" data-link>Convite online grátis</a></p><p style="text-align:center"><small>Atualizado em novembro de 2026.</small></p></section></div>`);
 }
 
 /* ---------- Create ---------- */
@@ -548,7 +550,12 @@ function route() {
   else if (p === '/demo') guestPage(null, true);
   else if (p === '/meus-eventos') myPage();
   else if (p === '/entrar' || p === '/login' || p === '/cadastro') loginPage();
-  else if ((m = p.match(/^\/convite\/([\w-]+)$/))) landing(m[1]);
+  else if ((m = p.match(/^\/(convite|guia)\/([\w-]+)$/))) {
+    const slug = m[2], known = m[1] === 'convite' ? !!typeOf(slug) : ['confirmacao-de-presenca-pelo-whatsapp', 'lista-de-presenca-online', 'convite-online-gratis'].includes(slug);
+    const k = 'rl:' + p;
+    if (known && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); location.reload(); return; }
+    if (m[1] === 'convite') landing(typeOf(slug) ? slug : undefined); else landing();
+  }
   else if ((m = p.match(/^\/e\/(\w+)$/))) guestPage(m[1]);
   else if ((m = p.match(/^\/g\/(\w+)\/(\w+)$/))) adminPage(m[1], m[2]);
   else if (p === '/privacidade') textPage('Política de privacidade', '<p>Guardamos apenas os dados que você e seus convidados informam no evento: nomes, respostas e, se você ativar, comprovantes. Esses dados ficam acessíveis somente por quem tem o link do painel. Você pode excluir o evento a qualquer momento nas configurações.</p>');

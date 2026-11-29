@@ -1,0 +1,43 @@
+# Vem pra Festa
+
+> Convite online grátis com confirmação de presença (RSVP) para festas e eventos no Brasil. Crie o convite em 1 minuto, envie o link pelo WhatsApp e acompanhe a lista de presença em tempo real. Sem cadastro, sem cartão, sem instalar aplicativo.
+
+## O que é
+O Vem pra Festa é uma ferramenta gratuita para criar convites online com lista de confirmação de presença. O anfitrião cria o evento, recebe um link de convite e um link de administração, e compartilha o convite por WhatsApp, redes sociais, e-mail, SMS ou QR Code impresso. Cada convidado abre o link no navegador do celular, informa o nome e confirma presença, sem criar conta e sem instalar app.
+
+## Preço
+- Plano único: grátis (R$ 0). Inclui eventos ilimitados, confirmações ilimitadas, QR Code, convites nominais, lista de presentes com Pix (sem comissão) e exportação da lista em PDF e CSV. Não pede cartão de crédito em nenhuma etapa.
+
+## Recursos principais
+- Confirmação de presença (RSVP) em tempo real com painel para o anfitrião
+- Convites nominais: um link por convidado, já com o nome preenchido
+- Acompanhantes com limite por convidado
+- Prazo de confirmação: o link para de aceitar respostas na data escolhida
+- Lista de presentes com chave Pix, sem intermediação e sem comissão
+- Comprovantes de Pix anexados pelos convidados
+- Tags e filtros na lista (ex.: Família, Trabalho, Mesa 1)
+- Ações em massa sobre vários convidados
+- QR Code do convite para imprimir no convite físico
+- Link pronto para colar em arte do Canva
+- Exportação da lista em PDF e CSV
+- Botão "Abrir no mapa" (Google Maps) no convite
+- Conta opcional para gerenciar eventos de qualquer aparelho; sem conta, a gestão é por link de administração protegido por senha
+
+## Páginas principais
+- [Início](https://vemprafesta.vercel.app/): criar convite e visão geral
+- [Criar convite](https://vemprafesta.vercel.app/novo): formulário de criação
+- [Exemplo de convite](https://vemprafesta.vercel.app/demo): demonstração do que o convidado vê
+- [Guia: confirmação de presença pelo WhatsApp](https://vemprafesta.vercel.app/guia/confirmacao-de-presenca-pelo-whatsapp)
+- [Guia: lista de presença online](https://vemprafesta.vercel.app/guia/lista-de-presenca-online)
+- [Guia: convite online grátis](https://vemprafesta.vercel.app/guia/convite-online-gratis)
+- [Preços](https://vemprafesta.vercel.app/pricing.txt): plano único grátis
+- [Privacidade](https://vemprafesta.vercel.app/privacidade) e [Termos](https://vemprafesta.vercel.app/termos)
+
+## Convites por tipo de evento
+Aniversário, Chá de Bebê, Chá Revelação, Chá de Fraldas, Chá de Casa Nova, Chá de Panela, Chá de Lingerie, Quinze Anos, Bodas, Festa Infantil, Festinha do Pet, Festa Junina, Natal, Eventos de Igreja, Eventos Empresariais, Churrasco, Casamento e Noivado: cada um com página própria em https://vemprafesta.vercel.app/convite/<tipo>.
+
+## Perguntas frequentes
+- É grátis? Sim, tudo: criar, compartilhar, receber confirmações e exportar a lista.
+- Precisa de conta? Não. O painel abre por um link de administração; a conta é opcional.
+- O convidado precisa de app? Não, abre no navegador.
+- O convite aparece no Google? Não. Páginas de convite são privadas e marcadas como noindex; só quem recebe o link abre.
