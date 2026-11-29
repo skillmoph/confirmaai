@@ -40,17 +40,17 @@ const money = (v, c) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'curre
 async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Copiado!'); }
 
 function layout(inner, opts = {}) {
-  return `<header class="nav"><a class="logo" href="/" data-link><i>M</i>MeuEvento</a>
+  return `<header class="nav"><a class="logo" href="/" data-link><i>V</i>Vem pra Festa</a>
   <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a><a href="/meus-eventos" data-link>Meus eventos</a><a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
-  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} MeuEvento · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
+  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} Vem pra Festa · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
 }
 
 /* ---------- Landing ---------- */
 function landing(type) {
   const t = type ? typeOf(type) : null;
   const title = t ? `Convite online de ${t[2]}` : 'Convite online';
-  document.title = `${title} | MeuEvento`;
+  document.title = `${title} | Vem pra Festa`;
   const createHref = '/novo' + (t ? `?tipo=${t[0]}` : '');
   $app.innerHTML = layout(`
   <div class="hero"><span class="eyebrow">Grátis · Sem cadastro · Sem cartão</span>${t ? ic(t[0], 'hero-ic') : ''}<h1>${esc(title)} <em>em 1 minuto</em></h1>
@@ -78,7 +78,7 @@ function landing(type) {
 
 /* ---------- Create ---------- */
 function createPage() {
-  document.title = 'Criar convite | MeuEvento';
+  document.title = 'Criar convite | Vem pra Festa';
   const q = new URLSearchParams(location.search);
   const t = typeOf(q.get('tipo') || '');
   const v = { title: q.get('title') || '', date: q.get('date') || '', time: q.get('time') || '', location: q.get('location') || '' };
@@ -125,7 +125,7 @@ async function guestPage(id, demo) {
     try { ev = await api('event', { id, g: new URLSearchParams(location.search).get('g') || '' }); }
     catch (e) { $app.innerHTML = layout(`<div class="hero">${im('nao-encontrado', 'st-img')}<h1>Evento não encontrado</h1><p>Confira o link com quem convidou você.</p><a class="btn" href="/" data-link>Ir para o início</a></div>`); return; }
   }
-  document.title = `${ev.title} | MeuEvento`;
+  document.title = `${ev.title} | Vem pra Festa`;
   const t = typeOf(ev.type) || ['', '🎉'];
   const inv = ev.invited;
   const c = ev.contributions || {};
@@ -204,7 +204,7 @@ async function adminPage(id, token) {
   saveMy({ id, token, title: data.event.title, date: data.event.date });
   let ev = data.event, guests = data.guests;
   let tab = 'lista', fStatus = 'all', fTag = '', fText = '', sel = new Set();
-  document.title = `Painel: ${ev.title} | MeuEvento`;
+  document.title = `Painel: ${ev.title} | Vem pra Festa`;
   const isNew = new URLSearchParams(location.search).get('novo');
   const link = guestLink(id);
   const render = () => {
@@ -339,12 +339,12 @@ function confetti() {
   }
 }
 function myPage() {
-  document.title = 'Meus eventos | MeuEvento';
+  document.title = 'Meus eventos | Vem pra Festa';
   const l = myEvents();
   $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Eventos criados neste aparelho. Para abrir em outro lugar, use o link de administração que você guardou.</p>
   ${l.length ? l.map((e) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date))}</div></div><a class="btn sm" href="/g/${e.id}/${e.token}" data-link>Abrir painel</a></div>`).join('') : `<div class="card empty">${im('vazio-eventos', 'st-img')}<p>Nenhum evento ainda.</p><a class="btn" href="/novo" data-link>Criar convite</a></div>`}</section></div>`);
 }
-function textPage(title, html) { document.title = title + ' | MeuEvento'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
+function textPage(title, html) { document.title = title + ' | Vem pra Festa'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
 
 function route() {
   const p = location.pathname.replace(/\/+$/, '') || '/';
@@ -358,7 +358,7 @@ function route() {
   else if ((m = p.match(/^\/e\/(\w+)$/))) guestPage(m[1]);
   else if ((m = p.match(/^\/g\/(\w+)\/(\w+)$/))) adminPage(m[1], m[2]);
   else if (p === '/privacidade') textPage('Política de privacidade', '<p>Guardamos apenas os dados que você e seus convidados informam no evento: nomes, respostas e, se você ativar, comprovantes. Esses dados ficam acessíveis somente por quem tem o link do painel. Você pode excluir o evento a qualquer momento nas configurações.</p>');
-  else if (p === '/termos') textPage('Termos de uso', '<p>O MeuEvento é um serviço gratuito para criar convites e acompanhar confirmações de presença. Você é responsável pelo conteúdo do seu evento e pelo uso dos dados dos convidados. O serviço é oferecido como está, sem garantia de disponibilidade.</p>');
+  else if (p === '/termos') textPage('Termos de uso', '<p>O Vem pra Festa é um serviço gratuito para criar convites e acompanhar confirmações de presença. Você é responsável pelo conteúdo do seu evento e pelo uso dos dados dos convidados. O serviço é oferecido como está, sem garantia de disponibilidade.</p>');
   else landing();
 }
 document.addEventListener('click', (e) => {
