@@ -213,6 +213,7 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .pt-row{display:flex;gap:10px;flex-wrap:wrap}
 .pt-search{flex:1;min-width:180px;margin:0}
 .pt-sel{flex:none;width:auto;margin:0}
+select.in{appearance:none;-webkit-appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 15px center}
 .pt-sub{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
 .pt-exp{display:flex;gap:8px;flex:none}
 .bulkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--tonal);border:1px solid #d2e3fc;border-radius:16px;padding:12px 14px;margin:12px 0}
@@ -223,3 +224,10 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
   .tab{flex:none}
   .bulkbar .in{flex:1;min-width:120px}
 }
+
+/* painel lista: respiro entre card de filtros e tabela, cabecalho e vazio */
+#tabbody .scroll{margin-top:12px}
+table thead th{white-space:nowrap}
+table th:first-child,table td:first-child{width:44px}
+td.emptycell{text-align:center;padding:36px 16px;color:var(--mut);font-size:15px}
+td.emptycell .em-ic{display:block;margin:0 auto 10px;width:64px;height:64px;border-radius:16px;object-fit:cover}
