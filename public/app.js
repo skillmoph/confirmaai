@@ -23,8 +23,9 @@ const setSession = (s) => { if (s) localStorage.setItem(SES, JSON.stringify(s));
 async function api(a, params = {}, body, admin) {
   const q = new URLSearchParams({ a, ...params });
   const headers = { 'Content-Type': 'application/json' };
-  if (admin === 'conta') { const s = session(); if (s) headers['Authorization'] = 'Bearer ' + s.token; }
-  else if (admin) headers['x-admin'] = admin;
+  const ses = session();
+  if (ses) headers['Authorization'] = 'Bearer ' + ses.token;
+  if (admin && admin !== 'conta') headers['x-admin'] = admin;
   const r = await fetch('/api?' + q, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Erro'), { status: r.status });
@@ -264,6 +265,38 @@ async function adminPage(id, token) {
   const reload = async () => { const d = await api('admin', { id }, undefined, token); ev = d.event; guests = d.guests; };
   const stLabel = { yes: 'Confirmado', no: 'Não vai', pending: 'Aguardando' };
 
+  function askDelete(ids) {
+    const usePass = !!(session() && ev.hasOwner);
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="modal"><h3 style="margin:0 0 6px">Excluir ${ids.length} convidado(s)?</h3>
+      <p class="ghost-sub" style="margin:0 0 14px">Isso não pode ser desfeito.</p>
+      ${usePass ? `<label class="ghost-sub" for="delpw">Digite a senha da sua conta para confirmar</label><input class="in" id="delpw" type="password" autocomplete="current-password" placeholder="Sua senha">`
+                : `<label class="ghost-sub" for="delpw">Digite <b>EXCLUIR</b> para confirmar</label><input class="in" id="delpw" placeholder="EXCLUIR" autocomplete="off">`}
+      <div class="merr" id="delerr" style="display:none"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn sm ghost" id="delcancel">Cancelar</button><button class="btn sm danger" id="delok">Excluir</button></div></div>`;
+    document.body.appendChild(back);
+    const close = () => back.remove();
+    back.onclick = (e) => { if (e.target === back) close(); };
+    back.querySelector('#delcancel').onclick = close;
+    const inp = back.querySelector('#delpw'); inp.focus();
+    const err = back.querySelector('#delerr');
+    const ok = back.querySelector('#delok');
+    const go = async () => {
+      ok.disabled = true; ok.textContent = 'Excluindo...';
+      try {
+        const body = { ids, op: 'delete' };
+        if (usePass) body.password = inp.value; else body.confirmText = inp.value;
+        await api('bulk', { id }, body, token);
+        close(); sel = new Set([...sel].filter((x) => !ids.includes(x))); await reload(); toast('Excluído'); render();
+      } catch (e2) {
+        ok.disabled = false; ok.textContent = 'Excluir';
+        err.style.display = 'block'; err.textContent = e2.message || 'Não foi possível excluir';
+      }
+    };
+    ok.onclick = go;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
   function tList() {
     const tb = document.getElementById('tabbody');
     const tags = [...new Set([...(ev.tags || []), ...guests.flatMap((g) => g.tags || [])])];
@@ -274,8 +307,8 @@ async function adminPage(id, token) {
       <div class="pt-sub"><span class="ghost-sub">${shown.length} convidado(s) · ${people} pessoa(s) confirmada(s)</span><span class="pt-exp"><button class="btn sm ghost" id="pdf">Baixar PDF</button><button class="btn sm ghost" id="csv">Baixar CSV</button></span></div>
     </div>
     ${sel.size ? `<div class="bulkbar"><span class="bcount">✓ ${sel.size} selecionado(s)</span><input class="in" id="tagn" placeholder="Tag (ex.: Mesa 1)"><button class="btn sm" id="addtag">Aplicar tag</button><button class="btn sm ghost" id="rmtag">Remover tag</button><button class="btn sm ghost" id="mkyes">Marcar confirmado</button><button class="btn sm danger" id="del">Excluir</button><button class="btn sm ghost" id="clrsel">Limpar</button></div>` : ''}
-    <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all"></th><th>Nome</th><th>Status</th><th>Acompanhantes</th><th>Tags</th><th>Comprovante</th></tr></thead><tbody>
-    ${shown.length ? shown.map((g) => `<tr><td><input type="checkbox" class="cb" data-id="${g.id}" ${sel.has(g.id) ? 'checked' : ''}></td><td>${esc(g.name)}${g.nominal ? ' <span class="ghost-sub">(nominal)</span>' : ''}</td><td class="st ${g.status}">${stLabel[g.status]}</td><td>${esc((g.companions || []).join(', '))}</td><td>${(g.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</td><td>${g.proof ? `<img class="proofimg" src="${g.proof}" data-big="1">` : ''}</td></tr>`).join('') : `<tr><td colspan="6" class="emptycell"><img class="em-ic" src="/img/recursos/envio.webp" alt="">Nenhuma confirmação ainda.<br><span class="ghost-sub">Compartilhe o link acima para receber as respostas.</span></td></tr>`}
+    <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all"></th><th>Nome</th><th>Status</th><th>Acompanhantes</th><th>Tags</th><th>Comprovante</th><th style="width:76px">Ações</th></tr></thead><tbody>
+    ${shown.length ? shown.map((g) => `<tr><td><input type="checkbox" class="cb" data-id="${g.id}" ${sel.has(g.id) ? 'checked' : ''}></td><td>${esc(g.name)}${g.nominal ? ' <span class="ghost-sub">(nominal)</span>' : ''}</td><td class="st ${g.status}">${stLabel[g.status]}</td><td>${esc((g.companions || []).join(', '))}</td><td>${(g.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</td><td>${g.proof ? `<img class="proofimg" src="${g.proof}" data-big="1">` : ''}</td><td><button class="rowdel" data-del="${g.id}" title="Excluir ${esc(g.name)}">Excluir</button></td></tr>`).join('') : `<tr><td colspan="7" class="emptycell"><img class="em-ic" src="/img/recursos/envio.webp" alt="">Nenhuma confirmação ainda.<br><span class="ghost-sub">Compartilhe o link acima para receber as respostas.</span></td></tr>`}
     </tbody></table></div>`;
     document.getElementById('fs').value = fStatus;
     document.getElementById('ft').oninput = (e) => { fText = e.target.value; const p = e.target.selectionStart; tList(); const n = document.getElementById('ft'); n.focus(); n.setSelectionRange(p, p); };
@@ -283,6 +316,7 @@ async function adminPage(id, token) {
     document.getElementById('ftag').onchange = (e) => { fTag = e.target.value; tList(); };
     document.getElementById('all').onchange = (e) => { shown.forEach((g) => e.target.checked ? sel.add(g.id) : sel.delete(g.id)); tList(); };
     tb.querySelectorAll('.cb').forEach((c) => c.onchange = () => { c.checked ? sel.add(c.dataset.id) : sel.delete(c.dataset.id); tList(); });
+    tb.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => askDelete([b.dataset.del]));
     tb.querySelectorAll('[data-big]').forEach((i) => i.onclick = () => { const w = window.open(); w.document.write(`<img src="${i.src}" style="max-width:100%">`); });
     const bulk = async (payload) => { await api('bulk', { id }, { ids: [...sel], ...payload }, token); await reload(); toast('Pronto'); render(); };
     const $b = (x) => document.getElementById(x);
@@ -290,7 +324,7 @@ async function adminPage(id, token) {
       $b('addtag').onclick = () => { const t = $b('tagn').value.trim(); if (t) bulk({ op: 'addTag', tag: t }); else toast('Digite a tag'); };
       $b('rmtag').onclick = () => { const t = $b('tagn').value.trim() || fTag; if (t) bulk({ op: 'removeTag', tag: t }); else toast('Digite a tag'); };
       $b('mkyes').onclick = () => bulk({ op: 'status', status: 'yes' });
-      $b('del').onclick = () => { if (confirm(`Excluir ${sel.size} convidado(s)?`)) { const x = [...sel]; sel = new Set(); api('bulk', { id }, { ids: x, op: 'delete' }, token).then(reload).then(render); } };
+      $b('del').onclick = () => askDelete([...sel]);
       $b('clrsel').onclick = () => { sel = new Set(); tList(); };
     }
     document.getElementById('pdf').onclick = () => printList(shown);

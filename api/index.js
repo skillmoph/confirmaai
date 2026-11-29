@@ -126,7 +126,7 @@ function inviteHtml({ title, desc, url, ogImg }) {
 
 function publicEvent(ev) {
   const { adminHash, userId, ...rest } = ev;
-  return rest;
+  return { ...rest, hasOwner: !!userId };
 }
 function cleanEvent(b, base = {}) {
   const ev = { ...base };
@@ -322,6 +322,14 @@ export default async function handler(req, res) {
       const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => clip(x, 24));
       const tag = clip(b.tag, 30);
       if (b.op === 'delete') {
+        if (user && ev.userId && user.id === ev.userId) {
+          const pw = String(b.password || '');
+          const ur = await d1('SELECT pass_hash, salt FROM users WHERE id = ?', [user.id]);
+          const u = ur.results[0];
+          if (!u || !pw || hashPass(pw, u.salt) !== u.pass_hash) return send(401, { error: 'Senha incorreta. Nada foi excluído.' });
+        } else if (String(b.confirmText || '').trim().toUpperCase() !== 'EXCLUIR') {
+          return send(400, { error: 'Digite EXCLUIR para confirmar a exclusão.' });
+        }
         for (let i = 0; i < ids.length; i += 40) {
           const chunk = ids.slice(i, i + 40);
           await d1(`DELETE FROM guests WHERE event_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, [id, ...chunk]);

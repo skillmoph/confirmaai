@@ -231,3 +231,11 @@ table thead th{white-space:nowrap}
 table th:first-child,table td:first-child{width:44px}
 td.emptycell{text-align:center;padding:36px 16px;color:var(--mut);font-size:15px}
 td.emptycell .em-ic{display:block;margin:0 auto 10px;width:64px;height:64px;border-radius:16px;object-fit:cover}
+
+/* modal de exclusao + botao excluir por linha */
+.modal-back{position:fixed;inset:0;background:rgba(16,18,32,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.modal{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:400px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.modal .in{width:100%;margin-top:6px}
+.merr{margin-top:10px;color:var(--bad);font-size:14px}
+.rowdel{background:none;border:0;color:var(--bad);font:600 13px 'Poppins',sans-serif;cursor:pointer;padding:4px 6px;border-radius:8px;white-space:nowrap}
+.rowdel:hover{background:#fdecea}
