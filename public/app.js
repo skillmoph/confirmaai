@@ -203,7 +203,7 @@ async function guestPage(id, demo) {
   else if (answered) renderDone(answered);
   else renderForm();
 }
-function nextSaturday() { const d = new Date(); d.setDate(d.getDate() + 90); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d.toISOString().slice(0, 10); }
+function nextSaturday() { const d = new Date(); d.setDate(d.getDate() + 90); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function nextYearDate() { const d = new Date(); d.setMonth(d.getMonth() + 3); return d.toISOString().slice(0, 10); }
 function shrink(file) {
   return new Promise((res) => {
