@@ -10,7 +10,7 @@ const TYPES = [
   ['natal', '🎅', 'Natal'], ['igreja', '⛪', 'Eventos de Igreja'], ['empresarial', '🏢', 'Eventos Empresariais'], ['churrasco', '🍖', 'Churrasco'],
 ];
 const typeOf = (slug) => TYPES.find((t) => t[0] === slug);
-const MY = 'cai_events';
+const MY = 'mev_events';
 const myEvents = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]'); } catch { return []; } };
 const saveMy = (e) => { const l = myEvents().filter((x) => x.id !== e.id); l.unshift(e); localStorage.setItem(MY, JSON.stringify(l.slice(0, 50))); };
 
@@ -38,22 +38,22 @@ const money = (v, c) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'curre
 async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Copiado!'); }
 
 function layout(inner, opts = {}) {
-  return `<header class="nav"><a class="logo" href="/" data-link><i>✓</i>ConfirmaAí</a>
+  return `<header class="nav"><a class="logo" href="/" data-link><i>M</i>MeuEvento</a>
   <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a><a href="/meus-eventos" data-link>Meus eventos</a><a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
-  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} ConfirmaAí · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
+  ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} MeuEvento · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;
 }
 
 /* ---------- Landing ---------- */
 function landing(type) {
   const t = type ? typeOf(type) : null;
   const title = t ? `Convite online de ${t[2]}` : 'Convite online';
-  document.title = `${title} | ConfirmaAí`;
+  document.title = `${title} | MeuEvento`;
   const createHref = '/novo' + (t ? `?tipo=${t[0]}` : '');
   $app.innerHTML = layout(`
-  <div class="hero"><div class="emoji">${t ? t[1] : '🎉'}</div><h1>${esc(title)}</h1>
-  <p>Simples, rápido e grátis. Crie o link, mande no WhatsApp e veja quem confirmou presença em tempo real.</p>
-  <div class="row"><a class="btn" href="${createHref}" data-link>Criar convite</a><a class="btn ghost" href="/demo" data-link>Ver exemplo de convite</a></div><small>Sem cadastro, sem cartão</small></div>
+  <div class="hero"><span class="eyebrow">Grátis · Sem cadastro · Sem cartão</span><div class="emoji">${t ? t[1] : '🎉'}</div><h1>${esc(title)} <em>em 1 minuto</em></h1>
+  <p>Crie o link, mande no WhatsApp e veja quem confirmou presença em tempo real. Simples assim.</p>
+  <div class="row"><a class="btn" href="${createHref}" data-link>Criar meu convite</a><a class="btn ghost" href="/demo" data-link>Ver exemplo de convite</a></div><small>Você gerencia tudo por um link mágico</small></div>
   <div class="wrap"><section><h2 style="text-align:center">Seu convite pronto em 3 passos</h2><div class="steps">
    <div class="card step"><b>1</b><h3>Crie o convite</h3><p>Nome, local e data do evento.</p></div>
    <div class="card step"><b>2</b><h3>Compartilhe no WhatsApp</h3><p>Envie o link onde quiser.</p></div>
@@ -76,11 +76,11 @@ function landing(type) {
 
 /* ---------- Create ---------- */
 function createPage() {
-  document.title = 'Criar convite | ConfirmaAí';
+  document.title = 'Criar convite | MeuEvento';
   const q = new URLSearchParams(location.search);
   const t = typeOf(q.get('tipo') || '');
   const v = { title: q.get('title') || '', date: q.get('date') || '', time: q.get('time') || '', location: q.get('location') || '' };
-  $app.innerHTML = layout(`<div class="wrap"><div class="formcard"><h2>Dados do evento</h2>
+  $app.innerHTML = layout(`<div class="wrap"><div class="creategrid"><div class="formcard"><h2>Dados do evento</h2>
   <form id="f">
    <label class="f">Nome do evento<input class="in" name="title" required maxlength="120" placeholder="${t ? 'Ex.: ' + t[2] + ' da Maria' : 'Ex.: Aniversário da Maria'}" value="${esc(v.title)}"></label>
    <div class="two"><label class="f">Data<input class="in" type="date" name="date" required value="${esc(v.date)}"></label><label class="f">Hora<input class="in" type="time" name="time" value="${esc(v.time || '19:00')}"></label></div>
@@ -91,10 +91,13 @@ function createPage() {
    <label class="f" id="maxw">Limite de acompanhantes por convidado<select class="in" name="maxCompanions">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <div id="err"></div>
    <button class="btn block" id="go">Continuar</button><p class="ghost-sub" style="text-align:center">Grátis. Sem cadastro.</p>
-  </form></div></div>`);
+  </form></div><div class="preview"><div class="pv-label">Prévia do convite</div><div class="pv-card"><div class="pv-inner"><div class="pv-emoji">${t ? t[1] : '🎉'}</div><h3 id="pv-title">${esc(v.title) || 'Nome do evento'}</h3><div class="pv-when" id="pv-when">Escolha a data</div><div class="pv-where" id="pv-where"></div><span class="pv-btn">Confirmar presença</span></div></div><p class="ghost-sub" style="text-align:center;margin-top:10px">É assim que seus convidados vão ver.</p></div></div>`);
   const f = document.getElementById('f');
   const sync = () => { document.getElementById('maxw').style.display = f.allowCompanions.checked ? '' : 'none'; };
   f.allowCompanions.onchange = sync; sync();
+  const pv = { title: document.getElementById('pv-title'), when: document.getElementById('pv-when'), where: document.getElementById('pv-where') };
+  const upd = () => { pv.title.textContent = f.title.value.trim() || 'Nome do evento'; pv.when.textContent = f.date.value ? fmtDate(f.date.value, f.time.value) : 'Escolha a data'; pv.where.textContent = f.location.value.trim(); };
+  ['title', 'date', 'time', 'location'].forEach((n) => { f[n].addEventListener('input', upd); f[n].addEventListener('change', upd); }); upd();
   const submit = async (data) => {
     const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Criando...';
     try {
@@ -120,11 +123,11 @@ async function guestPage(id, demo) {
     try { ev = await api('event', { id, g: new URLSearchParams(location.search).get('g') || '' }); }
     catch (e) { $app.innerHTML = layout(`<div class="hero"><div class="emoji">😕</div><h1>Evento não encontrado</h1><p>Confira o link com quem convidou você.</p><a class="btn" href="/" data-link>Ir para o início</a></div>`); return; }
   }
-  document.title = `${ev.title} | ConfirmaAí`;
+  document.title = `${ev.title} | MeuEvento`;
   const t = typeOf(ev.type) || ['', '🎉'];
   const inv = ev.invited;
   const c = ev.contributions || {};
-  const done = demo ? null : (localStorage.getItem('cai_rsvp_' + ev.id) ? JSON.parse(localStorage.getItem('cai_rsvp_' + ev.id)) : null);
+  const done = demo ? null : (localStorage.getItem('mev_rsvp_' + ev.id) ? JSON.parse(localStorage.getItem('mev_rsvp_' + ev.id)) : null);
   const answered = (inv && inv.status !== 'pending') ? { status: inv.status, name: inv.name } : done;
   $app.innerHTML = layout(`<div class="evhead"><div class="emoji">${t[1]}</div><h1>${esc(ev.title)}</h1>${demo ? '<span class="chip">Exemplo de convite</span>' : ''}</div>
   <div class="wrap"><div class="info card">
@@ -149,7 +152,7 @@ async function guestPage(id, demo) {
       ${maxC ? `<div id="comps"></div><button type="button" class="btn ghost sm" id="addc">+ Adicionar acompanhante</button>` : ''}
       ${c.enabled && c.requireProof ? `<label class="f" style="margin-top:12px">Comprovante do Pix<input class="in" type="file" accept="image/*" name="proof" required></label>` : (c.enabled ? `<label class="f" style="margin-top:12px">Comprovante do Pix (opcional)<input class="in" type="file" accept="image/*" name="proof"></label>` : '')}
       <div id="err"></div></form></div>
-      <div class="row" style="margin-top:14px;flex-direction:column"><button class="btn block" id="yes">✔ Confirmar presença</button><button class="btn ghost block" id="no">Não poderei ir</button></div>`;
+      <div class="row sticky-cta" style="flex-direction:column"><button class="btn block" id="yes">✔ Confirmar presença</button><button class="btn ghost block" id="no">Não poderei ir</button></div>`;
     const comps = document.getElementById('comps'); let n = 0;
     const addc = document.getElementById('addc');
     if (addc) addc.onclick = () => { if (n >= maxC) return toast(`Limite de ${maxC} acompanhante(s)`); n++; const d = document.createElement('div'); d.className = 'comp'; d.innerHTML = `<input class="in" style="margin:0" placeholder="Nome do acompanhante" maxlength="80"><button type="button" class="btn ghost sm">✕</button>`; d.querySelector('button').onclick = () => { d.remove(); n--; }; comps.appendChild(d); };
@@ -164,7 +167,7 @@ async function guestPage(id, demo) {
       const ybtn = document.getElementById('yes'), nbtn = document.getElementById('no'); ybtn.disabled = nbtn.disabled = true;
       try {
         await api('rsvp', { id: ev.id }, { name: f.name.value, status, companions: names, proof, inviteId: inv ? inv.id : undefined });
-        localStorage.setItem('cai_rsvp_' + ev.id, JSON.stringify({ status, name: f.name.value, companions: names }));
+        localStorage.setItem('mev_rsvp_' + ev.id, JSON.stringify({ status, name: f.name.value, companions: names }));
         renderDone({ status, name: f.name.value });
       } catch (e) { err.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; ybtn.disabled = nbtn.disabled = false; }
     };
@@ -172,6 +175,7 @@ async function guestPage(id, demo) {
     document.getElementById('no').onclick = () => send('no');
   };
   const renderDone = (a) => {
+    if (a.status === 'yes') confetti();
     box.innerHTML = `<div class="msg ${a.status === 'yes' ? 'ok' : 'warn'}" style="text-align:center;font-size:17px">${a.status === 'yes' ? `✔ Presença confirmada, ${esc(a.name.split(' ')[0])}! Até lá.` : `Resposta registrada, ${esc(a.name.split(' ')[0])}. Que pena que não dá!`}</div>
     <div class="row">${ev.location ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${mapUrl(ev.location)}">Abrir no mapa</a>` : ''}<button class="btn ghost sm" id="chg">Alterar resposta</button></div>`;
     document.getElementById('chg').onclick = () => renderForm({ name: a.name });
@@ -198,7 +202,7 @@ async function adminPage(id, token) {
   saveMy({ id, token, title: data.event.title, date: data.event.date });
   let ev = data.event, guests = data.guests;
   let tab = 'lista', fStatus = 'all', fTag = '', fText = '', sel = new Set();
-  document.title = `Painel: ${ev.title} | ConfirmaAí`;
+  document.title = `Painel: ${ev.title} | MeuEvento`;
   const isNew = new URLSearchParams(location.search).get('novo');
   const link = guestLink(id);
   const render = () => {
@@ -209,7 +213,7 @@ async function adminPage(id, token) {
     $app.innerHTML = layout(`<div class="wrap">
     <div style="padding:10px 0"><h1 style="margin:0">${esc(ev.title)}</h1><div class="ghost-sub">${esc(fmtDate(ev.date, ev.time))}${ev.location ? ' · ' + esc(ev.location) : ''}</div></div>
     ${isNew ? `<div class="msg ok"><b>Evento criado!</b> Guarde esta página: o endereço dela é a sua chave de administração. <button class="btn sm ghost" id="cadm">Copiar link do painel</button></div>` : ''}
-    <div class="card"><b>Link para os convidados</b><div class="share" style="margin-top:8px"><input class="in" readonly value="${esc(link)}" id="lk"><button class="btn sm" id="clk">Copiar</button><a class="btn sm ghost" target="_blank" rel="noopener" href="${wa(`Você está convidado(a) para ${ev.title}! Confirme sua presença: ${link}`)}">Enviar no WhatsApp</a></div></div>
+    <div class="card"><b>Link para os convidados</b><div class="share" style="margin-top:8px"><input class="in" readonly value="${esc(link)}" id="lk"><button class="btn sm" id="clk">Copiar</button><a class="btn sm amber" target="_blank" rel="noopener" href="${wa(`Você está convidado(a) para ${ev.title}! Confirme sua presença: ${link}`)}">Enviar no WhatsApp</a></div></div>
     <div class="kpis"><div class="card"><strong>${people}</strong>pessoas confirmadas</div><div class="card"><strong>${yes.length}</strong>convidados confirmados</div><div class="card"><strong>${no}</strong>não vão</div><div class="card"><strong>${pend}</strong>aguardando</div></div>
     <div class="tabs">${[['lista', 'Lista de convidados'], ['nominais', 'Convites nominais'], ['qr', 'QR Code'], ['presentes', 'Presentes e Pix'], ['config', 'Configurações']].map((x) => `<button class="tab ${tab === x[0] ? 'on' : ''}" data-tab="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div id="tabbody"></div></div>`);
@@ -320,13 +324,25 @@ async function adminPage(id, token) {
   render();
 }
 
+function confetti() {
+  const colors = ['#7C3AED', '#EC4899', '#F59E0B', '#0E9F6E', '#38BDF8'];
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement('div'); d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    d.style.animationDelay = (Math.random() * 0.4) + 's';
+    d.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
+  }
+}
 function myPage() {
-  document.title = 'Meus eventos | ConfirmaAí';
+  document.title = 'Meus eventos | MeuEvento';
   const l = myEvents();
   $app.innerHTML = layout(`<div class="wrap"><section><h1>Meus eventos</h1><p class="ghost-sub">Eventos criados neste aparelho. Para abrir em outro lugar, use o link de administração que você guardou.</p>
   ${l.length ? l.map((e) => `<div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(e.title)}</b><div class="ghost-sub">${esc(fmtDate(e.date))}</div></div><a class="btn sm" href="/g/${e.id}/${e.token}" data-link>Abrir painel</a></div>`).join('') : '<div class="card">Nenhum evento ainda. <a href="/novo" data-link>Criar convite</a></div>'}</section></div>`);
 }
-function textPage(title, html) { document.title = title + ' | ConfirmaAí'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
+function textPage(title, html) { document.title = title + ' | MeuEvento'; $app.innerHTML = layout(`<div class="wrap"><section><h1>${title}</h1>${html}</section></div>`); }
 
 function route() {
   const p = location.pathname.replace(/\/+$/, '') || '/';
@@ -340,7 +356,7 @@ function route() {
   else if ((m = p.match(/^\/e\/(\w+)$/))) guestPage(m[1]);
   else if ((m = p.match(/^\/g\/(\w+)\/(\w+)$/))) adminPage(m[1], m[2]);
   else if (p === '/privacidade') textPage('Política de privacidade', '<p>Guardamos apenas os dados que você e seus convidados informam no evento: nomes, respostas e, se você ativar, comprovantes. Esses dados ficam acessíveis somente por quem tem o link do painel. Você pode excluir o evento a qualquer momento nas configurações.</p>');
-  else if (p === '/termos') textPage('Termos de uso', '<p>O ConfirmaAí é um serviço gratuito para criar convites e acompanhar confirmações de presença. Você é responsável pelo conteúdo do seu evento e pelo uso dos dados dos convidados. O serviço é oferecido como está, sem garantia de disponibilidade.</p>');
+  else if (p === '/termos') textPage('Termos de uso', '<p>O MeuEvento é um serviço gratuito para criar convites e acompanhar confirmações de presença. Você é responsável pelo conteúdo do seu evento e pelo uso dos dados dos convidados. O serviço é oferecido como está, sem garantia de disponibilidade.</p>');
   else landing();
 }
 document.addEventListener('click', (e) => {

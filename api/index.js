@@ -1,32 +1,51 @@
-import { put, get, list, del } from '@vercel/blob';
 import crypto from 'node:crypto';
 
+/* ---- Cloudflare D1 (free tier) via REST API ---- */
+const CF_ACCOUNT = process.env.CF_ACCOUNT_ID;
+const CF_DB = process.env.CF_D1_DATABASE_ID;
+const CF_TOKEN = process.env.CF_API_TOKEN;
+
+async function d1(sql, params = []) {
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/d1/database/${CF_DB}/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${CF_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sql, params }),
+  });
+  const j = await r.json().catch(() => null);
+  if (!j || !j.success) throw new Error('db: ' + JSON.stringify((j && j.errors) || r.status).slice(0, 200));
+  return j.result[0];
+}
+const readEvent = async (id) => {
+  const r = await d1('SELECT data FROM events WHERE id = ?', [id]);
+  return r.results[0] ? JSON.parse(r.results[0].data) : null;
+};
+const writeEvent = (ev) =>
+  d1('INSERT INTO events (id, data, admin_hash, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, admin_hash = excluded.admin_hash',
+    [ev.id, JSON.stringify(ev), ev.adminHash, ev.createdAt]);
+const readGuest = async (id, gid) => {
+  const r = await d1('SELECT data FROM guests WHERE event_id = ? AND id = ?', [id, gid]);
+  return r.results[0] ? JSON.parse(r.results[0].data) : null;
+};
+async function writeGuests(id, guests) {
+  for (let i = 0; i < guests.length; i += 40) {
+    const chunk = guests.slice(i, i + 40);
+    const sql = 'INSERT INTO guests (event_id, id, data, created_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?)').join(', ') +
+      ' ON CONFLICT(event_id, id) DO UPDATE SET data = excluded.data';
+    await d1(sql, chunk.flatMap((g) => [id, g.id, JSON.stringify(g), g.createdAt || Date.now()]));
+  }
+}
+const writeGuest = (id, g) => writeGuests(id, [g]);
+const listGuests = async (id) => {
+  const r = await d1('SELECT data FROM guests WHERE event_id = ? ORDER BY created_at ASC', [id]);
+  return r.results.map((x) => JSON.parse(x.data)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+};
+
+/* ---- helpers (unchanged semantics) ---- */
 const rid = (n = 10) => crypto.randomBytes(n).toString('base64url').replace(/[-_]/g, 'x').slice(0, n).toLowerCase();
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
-async function readJson(path) {
-  try {
-    const r = await get(path, { access: 'private', useCache: false });
-    if (!r || r.statusCode !== 200) return null;
-    return JSON.parse(await new Response(r.stream).text());
-  } catch (e) { return null; }
-}
-async function writeJson(path, data) {
-  await put(path, JSON.stringify(data), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 });
-}
-async function listGuests(id) {
-  const out = [];
-  let cursor;
-  do {
-    const r = await list({ prefix: `events/${id}/guests/`, cursor, limit: 1000 });
-    const items = await Promise.all(r.blobs.map((b) => readJson(b.pathname)));
-    out.push(...items.filter(Boolean));
-    cursor = r.hasMore ? r.cursor : undefined;
-  } while (cursor);
-  return out.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-}
 function publicEvent(ev) {
   const { adminHash, ...rest } = ev;
   return rest;
@@ -64,7 +83,7 @@ async function body(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return {}; }
 }
 async function adminEvent(id, token) {
-  const ev = await readJson(`events/${id}/event.json`);
+  const ev = await readEvent(id);
   if (!ev || !token || sha(token) !== ev.adminHash) return null;
   return ev;
 }
@@ -91,11 +110,11 @@ export default async function handler(req, res) {
       const adminToken = rid(24);
       ev.adminHash = sha(adminToken);
       ev.createdAt = Date.now();
-      await writeJson(`events/${ev.id}/event.json`, ev);
+      await writeEvent(ev);
       return send(200, { id: ev.id, adminToken });
     }
     if (a === 'event') {
-      const ev = await readJson(`events/${id}/event.json`);
+      const ev = await readEvent(id);
       if (!ev) return send(404, { error: 'Evento não encontrado' });
       const out = publicEvent(ev);
       const guests = await listGuests(id);
@@ -109,7 +128,7 @@ export default async function handler(req, res) {
       return send(200, out);
     }
     if (a === 'rsvp' && req.method === 'POST') {
-      const ev = await readJson(`events/${id}/event.json`);
+      const ev = await readEvent(id);
       if (!ev) return send(404, { error: 'Evento não encontrado' });
       if (deadlinePassed(ev)) return send(400, { error: 'O prazo para confirmar presença já acabou.' });
       const name = clip(b.name, 80).trim();
@@ -125,17 +144,14 @@ export default async function handler(req, res) {
         const pend = guests.find((g) => norm(g.name) === norm(name) && g.status === 'pending');
         if (pend) existing = pend;
       }
-      if (existing && existing.status !== 'pending' && b.inviteId && !b.update) {
-        // allow changing own answer through the personal link
-      }
       const guest = existing || { id: rid(10), createdAt: Date.now(), tags: [] };
       guest.name = existing && existing.nominal ? existing.name : name;
       guest.status = status;
       guest.companions = companions;
       guest.answeredAt = Date.now();
-      if (b.proof && typeof b.proof === 'string' && b.proof.length < 1500000 && b.proof.startsWith('data:')) guest.proof = b.proof;
+      if (b.proof && typeof b.proof === 'string' && b.proof.length < 600000 && b.proof.startsWith('data:')) guest.proof = b.proof;
       if (b.gift) guest.gift = clip(b.gift, 100);
-      await writeJson(`events/${id}/guests/${guest.id}.json`, guest);
+      await writeGuest(id, guest);
       return send(200, { ok: true, guestId: guest.id });
     }
     if (a === 'admin') {
@@ -148,7 +164,7 @@ export default async function handler(req, res) {
       const ev = await adminEvent(id, token);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const n = cleanEvent(b, ev);
-      await writeJson(`events/${id}/event.json`, n);
+      await writeEvent(n);
       return send(200, { event: publicEvent(n) });
     }
     if (a === 'invite' && req.method === 'POST') {
@@ -161,10 +177,9 @@ export default async function handler(req, res) {
       for (const name of names) {
         if (have.has(norm(name))) continue;
         have.add(norm(name));
-        const g = { id: rid(10), name, nominal: true, status: 'pending', companions: [], tags: [], createdAt: Date.now() };
-        await writeJson(`events/${id}/guests/${g.id}.json`, g);
-        created.push(g);
+        created.push({ id: rid(10), name, nominal: true, status: 'pending', companions: [], tags: [], createdAt: Date.now() });
       }
+      if (created.length) await writeGuests(id, created);
       return send(200, { created });
     }
     if (a === 'bulk' && req.method === 'POST') {
@@ -172,24 +187,28 @@ export default async function handler(req, res) {
       if (!ev) return send(403, { error: 'Link de administração inválido' });
       const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => clip(x, 24));
       const tag = clip(b.tag, 30);
-      for (const gid of ids) {
-        const path = `events/${id}/guests/${gid}.json`;
-        const g = await readJson(path);
-        if (!g) continue;
-        if (b.op === 'delete') { await del(path); continue; }
+      if (b.op === 'delete') {
+        for (let i = 0; i < ids.length; i += 40) {
+          const chunk = ids.slice(i, i + 40);
+          await d1(`DELETE FROM guests WHERE event_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, [id, ...chunk]);
+        }
+        return send(200, { ok: true });
+      }
+      const guests = (await Promise.all(ids.map((gid) => readGuest(id, gid)))).filter(Boolean);
+      for (const g of guests) {
         if (b.op === 'addTag' && tag) g.tags = [...new Set([...(g.tags || []), tag])];
         if (b.op === 'removeTag') g.tags = (g.tags || []).filter((t) => t !== tag);
         if (b.op === 'status' && ['yes', 'no', 'pending'].includes(b.status)) g.status = b.status;
-        await writeJson(path, g);
       }
-      if (b.op === 'addTag' && tag && !(ev.tags || []).includes(tag)) { ev.tags = [...(ev.tags || []), tag]; await writeJson(`events/${id}/event.json`, ev); }
+      if (guests.length) await writeGuests(id, guests);
+      if (b.op === 'addTag' && tag && !(ev.tags || []).includes(tag)) { ev.tags = [...(ev.tags || []), tag]; await writeEvent(ev); }
       return send(200, { ok: true });
     }
     if (a === 'delete' && req.method === 'POST') {
       const ev = await adminEvent(id, token);
       if (!ev) return send(403, { error: 'Link de administração inválido' });
-      const r = await list({ prefix: `events/${id}/`, limit: 1000 });
-      if (r.blobs.length) await del(r.blobs.map((x) => x.url));
+      await d1('DELETE FROM guests WHERE event_id = ?', [id]);
+      await d1('DELETE FROM events WHERE id = ?', [id]);
       return send(200, { ok: true });
     }
     return send(404, { error: 'not found' });
