@@ -239,3 +239,7 @@ td.emptycell .em-ic{display:block;margin:0 auto 10px;width:64px;height:64px;bord
 .merr{margin-top:10px;color:var(--bad);font-size:14px}
 .rowdel{background:none;border:0;color:var(--bad);font:600 13px 'Poppins',sans-serif;cursor:pointer;padding:4px 6px;border-radius:8px;white-space:nowrap}
 .rowdel:hover{background:#fdecea}
+
+/* abas: esconder trilho da rolagem horizontal */
+.tabs{scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
