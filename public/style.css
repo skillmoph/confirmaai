@@ -91,9 +91,11 @@ footer a{color:var(--mut)}
 .pv-inner .pv-where{color:var(--mut);font-size:14px;margin-top:6px}
 .pv-inner .pv-btn{display:inline-block;margin-top:16px;background:var(--p);color:#fff;border-radius:999px;padding:9px 22px;font-weight:500;font-size:14px}
 label.f{display:block;margin:0 0 14px;font-size:13px;font-weight:500;color:var(--mut)}
-.in{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 16px;font-size:15px;font-family:inherit;color:var(--ink);margin-top:6px;outline:none;transition:border-color .12s,box-shadow .12s}
+.in{width:100%;min-width:0;max-width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 16px;font-size:15px;font-family:inherit;color:var(--ink);margin-top:6px;outline:none;transition:border-color .12s,box-shadow .12s}
 .in:focus{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
 textarea.in{resize:vertical}
+input.in[type=date],input.in[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left;min-height:48px}
+input.in[type=date]::-webkit-date-and-time-value,input.in[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sw{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-size:14px;font-weight:500}
 .sw input{appearance:none;width:52px;height:32px;border-radius:999px;background:#e1e3e1;border:2px solid #747775;position:relative;cursor:pointer;transition:.15s;flex:none}
@@ -146,7 +148,7 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
 
 @media(max-width:860px){.creategrid{grid-template-columns:1fr}.preview{position:static;order:-1}}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.nav nav a.hide{display:none}.two{grid-template-columns:1fr}}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.nav nav a.hide{display:none}.two{grid-template-columns:1fr}.formcard{padding:24px 18px;border-radius:20px}.wrap{padding:0 14px}}
 
 /* toast — snackbar M3 */
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px);background:#1f1f1f;color:#fff;padding:14px 24px;border-radius:8px;opacity:0;transition:.25s;z-index:99;pointer-events:none;box-shadow:var(--shadow3);font-weight:400;font-size:14px}
