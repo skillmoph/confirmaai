@@ -40,7 +40,7 @@ const money = (v, c) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'curre
 async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Copiado!'); }
 
 function layout(inner, opts = {}) {
-  return `<header class="nav"><a class="logo" href="/" data-link><i>V</i>Vem pra Festa</a>
+  return `<header class="nav"><a class="logo" href="/" data-link><img class="logo-ic" src="/img/icone-app.png" alt="">Vem pra Festa</a>
   <nav><a class="hide" href="/#recursos" >Recursos</a><a class="hide" href="/demo" data-link>Exemplo</a><a href="/meus-eventos" data-link>Meus eventos</a><a class="btn sm" href="/novo" data-link>Criar convite</a></nav></header>
   ${inner}
   ${opts.nofooter ? '' : `<footer>© ${new Date().getFullYear()} Vem pra Festa · Convite online simples e grátis<br><a href="/privacidade" data-link>Privacidade</a> · <a href="/termos" data-link>Termos de uso</a></footer>`}`;

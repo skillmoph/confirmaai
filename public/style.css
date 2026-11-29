@@ -196,3 +196,5 @@ th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .done-img{display:block;width:min(300px,72%);margin:8px auto 12px;border-radius:24px;box-shadow:var(--shadow2)}
 @media(max-width:480px){.inv-body{padding:0 18px 22px}.inv-card{border-radius:26px}}
 .in[type=file]::file-selector-button{border:1px solid var(--line);background:var(--tonal);color:var(--tonal-ink);border-radius:999px;padding:8px 16px;font-family:inherit;font-weight:500;font-size:13px;margin-right:10px;cursor:pointer}
+
+.logo-ic{width:32px;height:32px;border-radius:8px;object-fit:cover}
