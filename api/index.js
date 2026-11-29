@@ -142,13 +142,6 @@ export default async function handler(req, res) {
     const user = await sessionUser(req);
     const send = (code, o) => res.status(code).json(o);
 
-    if (a === 'devcleanup' && req.method === 'POST') {
-      if ((req.headers['x-cleanup'] || '') !== 'yMROrr3N1F45bj7AwmKf3ly_vG4Xuk49') return send(403, { error: 'no' });
-      await ensureAuth();
-      await d1("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'teste.%@academe.com.br')");
-      await d1("DELETE FROM users WHERE email LIKE 'teste.%@academe.com.br'");
-      return send(200, { ok: true });
-    }
     if (a === 'signup' && req.method === 'POST') {
       await ensureAuth();
       const name = clip(b.name, 80).trim();
