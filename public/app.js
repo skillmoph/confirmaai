@@ -179,7 +179,7 @@ async function guestPage(id, demo) {
     ${(c.gifts || []).map((g) => `<div class="gift"><span>${esc(g.name)}</span><b>${g.value ? money(g.value, c.currency) : ''}</b></div>`).join('')}
     ${c.pixKey ? `<p style="margin-top:12px"><b>Chave Pix:</b> <span id="pix">${esc(c.pixKey)}</span></p><button class="btn ghost sm" id="cpix">Copiar chave Pix</button>` : ''}
     <p class="ghost-sub">O valor vai direto para a conta informada, sem intermediação.</p></div>` : ''}
-  </div>`);
+  </div><a class="inv-badge" href="/" data-link>🎉 Feito com <b>Vem pra Festa</b> · Crie o seu grátis</a></div>`);
   const cp = document.getElementById('cpix'); if (cp) cp.onclick = () => copy(c.pixKey);
   const box = document.getElementById('rsvp');
   const renderForm = (prefill) => {
